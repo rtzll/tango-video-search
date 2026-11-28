@@ -310,15 +310,24 @@ function selectFilteredVideos(
 		.offset(offset);
 }
 
+function splitCsv(value: string | null) {
+	return value
+		? value
+				.split(",")
+				.map((item) => item.trim())
+				.filter(Boolean)
+		: [];
+}
+
 function searchVideos(rows: Awaited<ReturnType<typeof selectFilteredVideos>>) {
 	return rows.map((video) => ({
 		channelId: video.channelId,
 		channelTitle: video.channelTitle,
-		dancers: video.dancers?.split(",").map((d) => d.trim()) || [],
+		dancers: splitCsv(video.dancers),
 		event: video.event?.trim() || null,
 		id: video.id,
 		orchestra: video.orchestra,
-		singers: (video.singers?.split(",") || []).filter(Boolean),
+		singers: splitCsv(video.singers),
 		songTitle: video.songTitle,
 		title: video.title,
 		year: video.year ?? null,

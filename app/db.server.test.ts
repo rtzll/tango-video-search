@@ -198,6 +198,25 @@ describe("loadSearchPage", () => {
 		});
 	});
 
+	it("trims comma-separated dancer and singer names on result cards", async () => {
+		await executeStatements(`
+			UPDATE performances
+			SET dancers = ' Alice ,  Bob , ', singers = 'Singer One, Singer Two '
+			WHERE id = 'performance-1';
+		`);
+
+		const result = await loadSearchResults(createDatabase(database), {
+			filters: emptyFilters,
+			page: 1,
+			pageSize: 18,
+		});
+
+		expect(result.initialVideos.find((video) => video.id === "video-1")).toMatchObject({
+			dancers: ["Alice", "Bob"],
+			singers: ["Singer One", "Singer Two"],
+		});
+	});
+
 	it("scopes every option list to the other active filters", async () => {
 		const result = await loadSearchPage(createDatabase(database), {
 			filters: { ...emptyFilters, dancer1: "Alice" },
