@@ -104,11 +104,40 @@ function curationHasSong(db: AppDatabase, normalizedSong: string) {
 	return inArray(curations.songId, songQuery);
 }
 
-function curationHasEvent(db: AppDatabase, event: string) {
+async function resolveMatchingEvents(
+	db: AppDatabase,
+	event: string | null,
+): Promise<string[] | undefined> {
+	if (event === null) {
+		return undefined;
+	}
+	const trimmed = event.trim();
+	if (!trimmed) {
+		return [];
+	}
+	const normalizedEvent = normalizeName(trimmed);
+	const eventName = sql<string>`trim(${performances.event})`;
+	const rows = await db
+		.selectDistinct({ value: eventName })
+		.from(performances)
+		.where(and(sql`${performances.event} is not null`, ne(eventName, "")));
+
+	return rows
+		.map((row) => row.value)
+		.filter((value) =>
+			normalizedEvent ? normalizeName(value) === normalizedEvent : value === trimmed,
+		);
+}
+
+function curationHasEvent(db: AppDatabase, matchedEvents: string[]) {
+	if (matchedEvents.length === 0) {
+		return sql`0`;
+	}
+
 	const performanceQuery = db
 		.select({ id: performances.id })
 		.from(performances)
-		.where(eq(sql`trim(${performances.event})`, event));
+		.where(inArray(sql`trim(${performances.event})`, matchedEvents));
 
 	return inArray(curations.performanceId, performanceQuery);
 }
@@ -137,11 +166,13 @@ function curationHasYear(db: AppDatabase, year: string) {
 	return inArray(curations.performanceId, performanceQuery);
 }
 
-function buildWhereClause(db: AppDatabase, filters: SearchFilters) {
+function buildWhereClause(db: AppDatabase, filters: SearchFilters, matchedEvents?: string[]) {
 	return and(
 		buildDancerFilterClause(db, filters.dancer1, filters.dancer2),
 		filters.channel === null ? undefined : curationHasChannel(db, filters.channel),
-		filters.event === null ? undefined : curationHasEvent(db, filters.event.trim()),
+		filters.event === null
+			? undefined
+			: curationHasEvent(db, matchedEvents ?? [filters.event.trim()]),
 		filters.orchestra === null
 			? undefined
 			: curationHasOrchestra(db, normalizeName(filters.orchestra)),
@@ -170,7 +201,7 @@ function selectEventOptions(db: AppDatabase, filters: SearchFilters) {
 		.orderBy(desc(performanceCount));
 }
 
-function selectChannelOptions(db: AppDatabase, filters: SearchFilters) {
+function selectChannelOptions(db: AppDatabase, filters: SearchFilters, matchedEvents?: string[]) {
 	const performanceCount = countDistinct(curations.id);
 
 	return db
@@ -182,16 +213,21 @@ function selectChannelOptions(db: AppDatabase, filters: SearchFilters) {
 		.from(videos)
 		.innerJoin(performances, eq(videos.id, performances.videoId))
 		.innerJoin(curations, eq(performances.id, curations.performanceId))
-		.where(buildWhereClause(db, withoutFilter(filters, "channel")))
+		.where(buildWhereClause(db, withoutFilter(filters, "channel"), matchedEvents))
 		.groupBy(videos.channelId)
 		.having(gt(performanceCount, 0))
 		.orderBy(desc(performanceCount));
 }
 
-function selectDancerOptions(db: AppDatabase, filters: SearchFilters, filterKey: DancerFilterKey) {
+function selectDancerOptions(
+	db: AppDatabase,
+	filters: SearchFilters,
+	filterKey: DancerFilterKey,
+	matchedEvents?: string[],
+) {
 	const otherDancer = filterKey === "dancer1" ? filters.dancer2 : filters.dancer1;
 	const performanceCount = countDistinct(curations.id);
-	const scopedWhereClause = buildWhereClause(db, withoutFilter(filters, filterKey));
+	const scopedWhereClause = buildWhereClause(db, withoutFilter(filters, filterKey), matchedEvents);
 	const otherDancerFilter =
 		otherDancer === null ? undefined : ne(dancers.normalized, normalizeName(otherDancer));
 	const whereClause = and(scopedWhereClause, otherDancerFilter);
@@ -210,7 +246,7 @@ function selectDancerOptions(db: AppDatabase, filters: SearchFilters, filterKey:
 		.orderBy(desc(performanceCount));
 }
 
-function selectOrchestraOptions(db: AppDatabase, filters: SearchFilters) {
+function selectOrchestraOptions(db: AppDatabase, filters: SearchFilters, matchedEvents?: string[]) {
 	const performanceCount = countDistinct(curations.id);
 
 	return db
@@ -220,13 +256,13 @@ function selectOrchestraOptions(db: AppDatabase, filters: SearchFilters) {
 		})
 		.from(orchestras)
 		.innerJoin(curations, eq(orchestras.id, curations.orchestraId))
-		.where(buildWhereClause(db, withoutFilter(filters, "orchestra")))
+		.where(buildWhereClause(db, withoutFilter(filters, "orchestra"), matchedEvents))
 		.groupBy(orchestras.id, orchestras.name)
 		.having(gt(performanceCount, 0))
 		.orderBy(desc(performanceCount));
 }
 
-function selectSongOptions(db: AppDatabase, filters: SearchFilters) {
+function selectSongOptions(db: AppDatabase, filters: SearchFilters, matchedEvents?: string[]) {
 	const performanceCount = countDistinct(curations.id);
 
 	return db
@@ -236,13 +272,13 @@ function selectSongOptions(db: AppDatabase, filters: SearchFilters) {
 		})
 		.from(songs)
 		.innerJoin(curations, eq(songs.id, curations.songId))
-		.where(buildWhereClause(db, withoutFilter(filters, "song")))
+		.where(buildWhereClause(db, withoutFilter(filters, "song"), matchedEvents))
 		.groupBy(songs.id, songs.title)
 		.having(gt(performanceCount, 0))
 		.orderBy(desc(performanceCount));
 }
 
-function selectSingerOptions(db: AppDatabase, filters: SearchFilters) {
+function selectSingerOptions(db: AppDatabase, filters: SearchFilters, matchedEvents?: string[]) {
 	const performanceCount = countDistinct(curations.id);
 
 	return db
@@ -253,16 +289,16 @@ function selectSingerOptions(db: AppDatabase, filters: SearchFilters) {
 		.from(singers)
 		.innerJoin(singersToCurations, eq(singers.id, singersToCurations.singerId))
 		.innerJoin(curations, eq(singersToCurations.curationId, curations.id))
-		.where(buildWhereClause(db, withoutFilter(filters, "singer")))
+		.where(buildWhereClause(db, withoutFilter(filters, "singer"), matchedEvents))
 		.groupBy(singers.id, singers.name)
 		.having(gt(performanceCount, 0))
 		.orderBy(desc(performanceCount));
 }
 
-function selectYearOptions(db: AppDatabase, filters: SearchFilters) {
+function selectYearOptions(db: AppDatabase, filters: SearchFilters, matchedEvents?: string[]) {
 	const performanceCount = countDistinct(curations.id);
 	const scopedFilters = withoutFilter(filters, "year");
-	const scopedWhereClause = buildWhereClause(db, scopedFilters);
+	const scopedWhereClause = buildWhereClause(db, scopedFilters, matchedEvents);
 
 	return db
 		.select({
@@ -282,8 +318,9 @@ function selectFilteredVideos(
 	filters: SearchFilters,
 	page: number,
 	pageSize: number,
+	matchedEvents?: string[],
 ) {
-	const whereClause = buildWhereClause(db, filters);
+	const whereClause = buildWhereClause(db, filters, matchedEvents);
 	const offset = (page - 1) * pageSize;
 
 	return db
@@ -334,8 +371,12 @@ function searchVideos(rows: Awaited<ReturnType<typeof selectFilteredVideos>>) {
 	})) satisfies SearchVideo[];
 }
 
-function selectFilteredVideosCount(db: AppDatabase, filters: SearchFilters) {
-	const whereClause = buildWhereClause(db, filters);
+function selectFilteredVideosCount(
+	db: AppDatabase,
+	filters: SearchFilters,
+	matchedEvents?: string[],
+) {
+	const whereClause = buildWhereClause(db, filters, matchedEvents);
 
 	return db
 		.select({
@@ -369,20 +410,21 @@ export async function loadSearchFacets(db: AppDatabase, filters: SearchFilters) 
 		}
 	}
 
+	const matchedEvents = await resolveMatchingEvents(db, filters.event);
 	const statements = [
-		selectChannelOptions(db, filters),
-		selectDancerOptions(db, filters, "dancer1"),
+		selectChannelOptions(db, filters, matchedEvents),
+		selectDancerOptions(db, filters, "dancer1", matchedEvents),
 		selectEventOptions(db, filters),
-		selectOrchestraOptions(db, filters),
-		selectSongOptions(db, filters),
-		selectSingerOptions(db, filters),
-		selectYearOptions(db, filters),
+		selectOrchestraOptions(db, filters, matchedEvents),
+		selectSongOptions(db, filters, matchedEvents),
+		selectSingerOptions(db, filters, matchedEvents),
+		selectYearOptions(db, filters, matchedEvents),
 		selectLastDatabaseUpdateTime(db),
 	] as const;
 	const sharedDancers = filters.dancer1 === null && filters.dancer2 === null;
 	const rows = sharedDancers
 		? await db.batch(statements)
-		: await db.batch([...statements, selectDancerOptions(db, filters, "dancer2")]);
+		: await db.batch([...statements, selectDancerOptions(db, filters, "dancer2", matchedEvents)]);
 	const [channel, firstDancers, event, orchestra, song, singer, year, metadata, secondDancers] =
 		rows;
 	const dancer1 = namedOptions(firstDancers);
@@ -408,10 +450,11 @@ export async function loadSearchResults(
 	{ filters, page, pageSize }: { filters: SearchFilters; page: number; pageSize: number },
 ) {
 	const requestedPage = Math.max(1, page);
+	const matchedEvents = await resolveMatchingEvents(db, filters.event);
 	// Optimistically read the requested page alongside the count in one D1 call.
 	const [counts, requestedRows] = await db.batch([
-		selectFilteredVideosCount(db, filters),
-		selectFilteredVideos(db, filters, requestedPage, pageSize),
+		selectFilteredVideosCount(db, filters, matchedEvents),
+		selectFilteredVideos(db, filters, requestedPage, pageSize, matchedEvents),
 	]);
 	const totalVideos = counts[0]?.count ?? 0;
 	const totalPages = Math.max(1, Math.ceil(totalVideos / pageSize));
@@ -419,7 +462,7 @@ export async function loadSearchResults(
 	const rows =
 		safePage === requestedPage
 			? requestedRows
-			: await selectFilteredVideos(db, filters, safePage, pageSize);
+			: await selectFilteredVideos(db, filters, safePage, pageSize, matchedEvents);
 
 	return { initialVideos: searchVideos(rows), page: safePage, totalPages, totalVideos };
 }

@@ -286,6 +286,44 @@ describe("loadSearchPage", () => {
 		]);
 	});
 
+	it("matches event filters case- and accent-insensitively and scopes other facets", async () => {
+		await executeStatements(`
+			UPDATE performances SET event = 'Tango Genève' WHERE id = 'performance-1';
+			UPDATE performances SET event = 'C''è posto per te' WHERE id = 'performance-2';
+		`);
+
+		const accented = await loadSearchPage(createDatabase(database), {
+			filters: { ...emptyFilters, event: "tango geneve" },
+			page: 1,
+			pageSize: 18,
+		});
+
+		expect(accented.totalVideos).toBe(1);
+		expect(accented.initialVideos.map((video) => video.id)).toEqual(["video-1"]);
+		expect(accented.options.year).toEqual([{ count: 1, label: "2024", value: "2024" }]);
+		expect(
+			accented.options.event.toSorted((left, right) => left.label.localeCompare(right.label)),
+		).toEqual([
+			{ count: 1, label: "C'è posto per te", value: "C'è posto per te" },
+			{ count: 1, label: "Tango Genève", value: "Tango Genève" },
+		]);
+
+		const punctuated = await loadSearchResults(createDatabase(database), {
+			filters: { ...emptyFilters, event: "C’e  Posto Per Te" },
+			page: 1,
+			pageSize: 18,
+		});
+		expect(punctuated.initialVideos.map((video) => video.id)).toEqual(["video-2"]);
+
+		const unknown = await loadSearchResults(createDatabase(database), {
+			filters: { ...emptyFilters, event: "Unknown Festival" },
+			page: 1,
+			pageSize: 18,
+		});
+		expect(unknown.totalVideos).toBe(0);
+		expect(unknown.initialVideos).toEqual([]);
+	});
+
 	it("uses precomputed default_facets for unfiltered requests without running facet batch queries", async () => {
 		const precomputed = JSON.stringify({
 			channel: [["Precomputed Channel", 9, "ch-pre"]],
