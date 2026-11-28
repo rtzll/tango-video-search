@@ -270,7 +270,7 @@ export const SearchPage = Html.component({
 							h.lazy(
 								renderVideoCard,
 								video,
-								index === 0 ? "high" : index < 3 ? "eager" : "lazy",
+								index < 3 ? "high" : "lazy",
 								filters.channel,
 								filters.dancer1,
 								filters.dancer2,

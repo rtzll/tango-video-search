@@ -10,7 +10,7 @@ import {
 } from "../search";
 import { Icon } from "./icons";
 
-export type ThumbnailPriority = "high" | "eager" | "lazy";
+export type ThumbnailPriority = "high" | "lazy";
 
 interface VideoCardProps<Message> {
 	video: SearchVideo;

@@ -200,21 +200,21 @@ describe("SearchPage and App interactions", () => {
 				const images = play.root.all(Locator.tag("img"));
 				expect(images).toHaveLength(4);
 
-				expect(images[0].attrs).toMatchObject({
-					fetchpriority: "high",
-					height: "360",
-					width: "480",
-				});
-				expect(images[0].attrs?.loading).toBeUndefined();
-				expect(images[1].attrs?.loading).toBeUndefined();
-				expect(images[2].attrs?.loading).toBeUndefined();
-				expect(images[2].attrs?.fetchpriority).toBeUndefined();
+				for (const image of images.slice(0, 3)) {
+					expect(image.attrs).toMatchObject({
+						fetchpriority: "high",
+						height: "360",
+						width: "480",
+					});
+					expect(image.attrs?.loading).toBeUndefined();
+				}
 				expect(images[3].attrs).toMatchObject({
 					decoding: "async",
 					height: "360",
 					loading: "lazy",
 					width: "480",
 				});
+				expect(images[3].attrs?.fetchpriority).toBeUndefined();
 			}).pipe(Effect.scoped, Effect.provide(layers)),
 		);
 	});
