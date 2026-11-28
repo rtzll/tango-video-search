@@ -287,6 +287,7 @@ const computeDefaultFacetsJson = Effect.fnUntraced(function* (databasePath: stri
 				FROM videos
 				INNER JOIN performances ON videos.id = performances.video_id
 				INNER JOIN curations ON performances.id = curations.performance_id
+				WHERE curations.status != 'rejected'
 				GROUP BY videos.channel_id
 				HAVING count > 0
 				ORDER BY count DESC;`),
@@ -294,19 +295,21 @@ const computeDefaultFacetsJson = Effect.fnUntraced(function* (databasePath: stri
 				FROM dancers
 				INNER JOIN dancers_to_curations ON dancers.id = dancers_to_curations.dancer_id
 				INNER JOIN curations ON dancers_to_curations.curation_id = curations.id
+				WHERE curations.status != 'rejected'
 				GROUP BY dancers.id, dancers.name
 				HAVING count > 0
 				ORDER BY count DESC;`),
 			read(`SELECT trim(performances.event) AS value, count(DISTINCT curations.id) AS count
 				FROM performances
 				INNER JOIN curations ON performances.id = curations.performance_id
-				WHERE performances.event IS NOT NULL AND trim(performances.event) != ''
+				WHERE curations.status != 'rejected' AND performances.event IS NOT NULL AND trim(performances.event) != ''
 				GROUP BY trim(performances.event)
 				HAVING count > 0
 				ORDER BY count DESC;`),
 			read(`SELECT orchestras.name AS value, count(DISTINCT curations.id) AS count
 				FROM orchestras
 				INNER JOIN curations ON orchestras.id = curations.orchestra_id
+				WHERE curations.status != 'rejected'
 				GROUP BY orchestras.id, orchestras.name
 				HAVING count > 0
 				ORDER BY count DESC;`),
@@ -314,19 +317,21 @@ const computeDefaultFacetsJson = Effect.fnUntraced(function* (databasePath: stri
 				FROM singers
 				INNER JOIN singers_to_curations ON singers.id = singers_to_curations.singer_id
 				INNER JOIN curations ON singers_to_curations.curation_id = curations.id
+				WHERE curations.status != 'rejected'
 				GROUP BY singers.id, singers.name
 				HAVING count > 0
 				ORDER BY count DESC;`),
 			read(`SELECT songs.title AS value, count(DISTINCT curations.id) AS count
 				FROM songs
 				INNER JOIN curations ON songs.id = curations.song_id
+				WHERE curations.status != 'rejected'
 				GROUP BY songs.id, songs.title
 				HAVING count > 0
 				ORDER BY count DESC;`),
 			read(`SELECT cast(performances.performance_year AS text) AS value, count(DISTINCT curations.id) AS count
 				FROM performances
 				INNER JOIN curations ON performances.id = curations.performance_id
-				WHERE performances.performance_year IS NOT NULL
+				WHERE curations.status != 'rejected' AND performances.performance_year IS NOT NULL
 				GROUP BY performances.performance_year
 				HAVING count > 0
 				ORDER BY performances.performance_year DESC;`),

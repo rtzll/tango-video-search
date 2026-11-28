@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 
 import * as schema from "../schema";
 import {
+	CurationStatus,
 	appMetadata,
 	curations,
 	dancers,
@@ -168,6 +169,7 @@ function curationHasYear(db: AppDatabase, year: string) {
 
 function buildWhereClause(db: AppDatabase, filters: SearchFilters, matchedEvents?: string[]) {
 	return and(
+		ne(curations.status, CurationStatus.rejected),
 		buildDancerFilterClause(db, filters.dancer1, filters.dancer2),
 		filters.channel === null ? undefined : curationHasChannel(db, filters.channel),
 		filters.event === null

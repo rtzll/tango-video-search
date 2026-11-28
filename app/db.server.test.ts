@@ -91,7 +91,8 @@ beforeEach(async () => {
 			id INTEGER PRIMARY KEY,
 			performance_id TEXT NOT NULL,
 			orchestra_id INTEGER NOT NULL,
-			song_id INTEGER NOT NULL
+			song_id INTEGER NOT NULL,
+			status TEXT NOT NULL DEFAULT 'auto_processed'
 		);
 		CREATE TABLE dancers_to_curations (curation_id INTEGER, dancer_id INTEGER);
 		CREATE TABLE singers_to_curations (curation_id INTEGER, singer_id INTEGER);
@@ -109,7 +110,7 @@ beforeEach(async () => {
 			('performance-1', 'video-1', 'Alice, Bob', 'Event One', 'Orchestra One', 2024, 'Singer One', 'Song One'),
 			('performance-2', 'video-2', 'Alice, Carol', 'Event Two', 'Orchestra One', 2023, '', 'Song Two'),
 			('performance-3', 'video-3', 'Bob, Carol', NULL, 'Orchestra Two', 2022, 'Singer Two', 'Song One');
-		INSERT INTO curations VALUES
+		INSERT INTO curations (id, performance_id, orchestra_id, song_id) VALUES
 			(1, 'performance-1', 1, 1),
 			(2, 'performance-2', 1, 2),
 			(3, 'performance-3', 2, 1);
@@ -322,6 +323,33 @@ describe("loadSearchPage", () => {
 		});
 		expect(unknown.totalVideos).toBe(0);
 		expect(unknown.initialVideos).toEqual([]);
+	});
+
+	it("excludes rejected curations from results, counts, and filter options", async () => {
+		await executeStatements(`
+			UPDATE curations SET status = 'verified' WHERE id = 1;
+			UPDATE curations SET status = 'rejected' WHERE id = 3;
+		`);
+
+		const result = await loadSearchPage(createDatabase(database), {
+			filters: emptyFilters,
+			page: 1,
+			pageSize: 18,
+		});
+
+		expect(result.totalVideos).toBe(2);
+		expect(result.initialVideos.map((video) => video.id)).toEqual(["video-1", "video-2"]);
+		expect(result.options.channel).toEqual([
+			{ count: 2, label: "Channel One Renamed", value: "channel-1" },
+		]);
+		expect(result.options.orchestra).toEqual([
+			{ count: 2, label: "Orchestra One", value: "Orchestra One" },
+		]);
+		expect(result.options.singer).toEqual([{ count: 1, label: "Singer One", value: "Singer One" }]);
+		expect(result.options.year).toEqual([
+			{ count: 1, label: "2024", value: "2024" },
+			{ count: 1, label: "2023", value: "2023" },
+		]);
 	});
 
 	it("uses precomputed default_facets for unfiltered requests without running facet batch queries", async () => {
