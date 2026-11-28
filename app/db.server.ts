@@ -1,5 +1,6 @@
 import { and, count, countDistinct, desc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
+import { Schema } from "effect";
 
 import * as schema from "../schema";
 import {
@@ -15,7 +16,7 @@ import {
 	songs,
 	videos,
 } from "../schema";
-import { filterKeys, type SearchFilters, type SearchVideo } from "./search";
+import { filterKeys, type SearchFilters, SearchVideo } from "./search";
 import { decodeCompactFacetOptions } from "./search-page-data";
 import { normalizeName } from "./utils/normalize";
 
@@ -35,6 +36,24 @@ function selectLastDatabaseUpdateTime(db: AppDatabase) {
 		.select({ value: appMetadata.value })
 		.from(appMetadata)
 		.where(eq(appMetadata.key, "database_updated_at"))
+		.limit(1);
+}
+
+const DefaultSearchResults = Schema.Struct({
+	initialVideos: Schema.Array(SearchVideo),
+	pageSize: Schema.Number,
+	totalVideos: Schema.Number,
+});
+
+const decodeDefaultSearchResults = Schema.decodeUnknownSync(
+	Schema.toCodecJson(DefaultSearchResults),
+);
+
+function selectDefaultResults(db: AppDatabase) {
+	return db
+		.select({ value: appMetadata.value })
+		.from(appMetadata)
+		.where(eq(appMetadata.key, "default_results"))
 		.limit(1);
 }
 
@@ -452,6 +471,27 @@ export async function loadSearchResults(
 	{ filters, page, pageSize }: { filters: SearchFilters; page: number; pageSize: number },
 ) {
 	const requestedPage = Math.max(1, page);
+	if (hasNoActiveFilters(filters) && requestedPage === 1) {
+		const metadataRows = await selectDefaultResults(db);
+		const precomputed = metadataRows[0]?.value;
+		if (precomputed) {
+			try {
+				const decoded = decodeDefaultSearchResults(JSON.parse(precomputed));
+				if (decoded.pageSize === pageSize) {
+					const totalPages = Math.max(1, Math.ceil(decoded.totalVideos / pageSize));
+					return {
+						initialVideos: decoded.initialVideos,
+						page: 1,
+						totalPages,
+						totalVideos: decoded.totalVideos,
+					};
+				}
+			} catch {
+				// Fall back to live query if precomputed metadata is malformed.
+			}
+		}
+	}
+
 	const matchedEvents = await resolveMatchingEvents(db, filters.event);
 	// Optimistically read the requested page alongside the count in one D1 call.
 	const [counts, requestedRows] = await db.batch([

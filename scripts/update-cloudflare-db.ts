@@ -25,6 +25,7 @@ import { Effect } from "effect";
 import { parseNamedRows } from "./sqlite-json.ts";
 
 const DEFAULT_DATABASE = process.env.CLOUDFLARE_D1_DATABASE ?? "tango-video-search";
+const DEFAULT_PAGE_SIZE = 18;
 const execFileAsync = promisify(execFile);
 const DATA_FILE_PATTERN = /^sqlite-(?<date>\d{4}-\d{2}-\d{2})\.db$/;
 const EXPORT_TABLES = [
@@ -350,6 +351,67 @@ const computeDefaultFacetsJson = Effect.fnUntraced(function* (databasePath: stri
 	});
 });
 
+function splitCsv(value: unknown) {
+	if (typeof value !== "string" || !value) {
+		return [];
+	}
+	return value
+		.split(",")
+		.map((item) => item.trim())
+		.filter(Boolean);
+}
+
+const computeDefaultResultsJson = Effect.fnUntraced(function* (databasePath: string) {
+	const read = (sql: string) => Effect.map(sqlite(databasePath, ["-json", sql]), parseJsonArray);
+	const [counts, rows] = yield* Effect.all(
+		[
+			read(`SELECT count(*) AS count
+				FROM curations
+				WHERE curations.status != 'rejected';`),
+			read(`SELECT
+				videos.channel_id AS channelId,
+				videos.channel_title AS channelTitle,
+				performances.dancers AS dancers,
+				performances.event AS event,
+				videos.id AS id,
+				orchestras.name AS orchestra,
+				performances.singers AS singers,
+				songs.title AS songTitle,
+				videos.title AS title,
+				performances.performance_year AS year
+				FROM curations
+				INNER JOIN performances ON curations.performance_id = performances.id
+				INNER JOIN videos ON performances.video_id = videos.id
+				INNER JOIN orchestras ON curations.orchestra_id = orchestras.id
+				INNER JOIN songs ON curations.song_id = songs.id
+				WHERE curations.status != 'rejected'
+				ORDER BY performances.performance_year DESC, videos.published_at DESC
+				LIMIT ${DEFAULT_PAGE_SIZE};`),
+		],
+		{ concurrency: "unbounded" },
+	);
+
+	const totalVideos = Number(counts[0]?.count ?? 0);
+	const initialVideos = rows.map((row) => ({
+		channelId: String(row.channelId),
+		channelTitle: String(row.channelTitle),
+		dancers: splitCsv(row.dancers),
+		event: typeof row.event === "string" ? row.event.trim() || null : null,
+		id: String(row.id),
+		orchestra: String(row.orchestra),
+		singers: splitCsv(row.singers),
+		songTitle: String(row.songTitle),
+		title: String(row.title),
+		year: typeof row.year === "number" ? row.year : null,
+	}));
+
+	return JSON.stringify({
+		initialVideos,
+		pageSize: DEFAULT_PAGE_SIZE,
+		totalVideos,
+	});
+});
+
 function sqliteNamedRows(databasePath: string, sql: string) {
 	return Effect.map(sqlite(databasePath, ["-json", sql]), parseNamedRows);
 }
@@ -487,7 +549,10 @@ const writeSqlDump = Effect.fnUntraced(function* (
 		}
 	}
 
-	const defaultFacetsJson = yield* computeDefaultFacetsJson(databasePath);
+	const [defaultFacetsJson, defaultResultsJson] = yield* Effect.all(
+		[computeDefaultFacetsJson(databasePath), computeDefaultResultsJson(databasePath)],
+		{ concurrency: "unbounded" },
+	);
 
 	appendFileSync(
 		outputPath,
@@ -497,7 +562,8 @@ ${APP_METADATA_SCHEMA}
 INSERT OR REPLACE INTO app_metadata (key, value) VALUES
   ('database_file', ${quoteSqlString(metadata.fileName)}),
   ('database_updated_at', ${quoteSqlString(metadata.updatedAt)}),
-  ('default_facets', ${quoteSqlString(defaultFacetsJson)});
+  ('default_facets', ${quoteSqlString(defaultFacetsJson)}),
+  ('default_results', ${quoteSqlString(defaultResultsJson)});
 `,
 	);
 });

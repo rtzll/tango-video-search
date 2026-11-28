@@ -386,6 +386,77 @@ describe("loadSearchPage", () => {
 		expect(result.lastUpdateTime).toEqual(new Date("2026-07-11T00:00:00.000Z"));
 	});
 
+	it("uses precomputed default_results for unfiltered first-page requests and falls back otherwise", async () => {
+		const precomputed = JSON.stringify({
+			initialVideos: [
+				{
+					channelId: "ch-pre",
+					channelTitle: "Precomputed Channel",
+					dancers: ["Precomputed Dancer"],
+					event: "Precomputed Event",
+					id: "precomputed-1",
+					orchestra: "Precomputed Orchestra",
+					singers: ["Precomputed Singer"],
+					songTitle: "Precomputed Song",
+					title: "Precomputed Video",
+					year: 2025,
+				},
+			],
+			pageSize: 18,
+			totalVideos: 37,
+		});
+		await executeStatements(
+			`INSERT INTO app_metadata VALUES ('default_results', '${precomputed}');`,
+		);
+
+		const db = createDatabase(database);
+		let batches = 0;
+		const originalBatch = db.batch.bind(db);
+		db.batch = ((queries) => {
+			batches += 1;
+			return originalBatch(queries);
+		}) as typeof db.batch;
+
+		const hit = await loadSearchResults(db, {
+			filters: emptyFilters,
+			page: 1,
+			pageSize: 18,
+		});
+		expect(batches).toBe(0);
+		expect(hit.page).toBe(1);
+		expect(hit.totalPages).toBe(3);
+		expect(hit.totalVideos).toBe(37);
+		expect(hit.initialVideos.map((video) => video.id)).toEqual(["precomputed-1"]);
+
+		const differentPageSize = await loadSearchResults(db, {
+			filters: emptyFilters,
+			page: 1,
+			pageSize: 2,
+		});
+		expect(batches).toBe(1);
+		expect(differentPageSize.totalVideos).toBe(3);
+		expect(differentPageSize.initialVideos.map((video) => video.id)).toEqual([
+			"video-1",
+			"video-2",
+		]);
+
+		await executeStatements(
+			"UPDATE app_metadata SET value = '{invalid json' WHERE key = 'default_results';",
+		);
+		const malformedFallback = await loadSearchResults(db, {
+			filters: emptyFilters,
+			page: 1,
+			pageSize: 18,
+		});
+		expect(batches).toBe(2);
+		expect(malformedFallback.totalVideos).toBe(3);
+		expect(malformedFallback.initialVideos.map((video) => video.id)).toEqual([
+			"video-1",
+			"video-2",
+			"video-3",
+		]);
+	});
+
 	it("loads subsequent pages in a single D1 batch when the page is in range", async () => {
 		const db = createDatabase(database);
 		let batches = 0;
