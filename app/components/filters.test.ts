@@ -102,7 +102,9 @@ describe("Filter picker components", () => {
 					options: sampleOptions,
 				});
 
-				yield* play.click(HtmlLocator.role("button", { name: "Choose performance details" }));
+				yield* play.click(
+					HtmlLocator.role("button", { name: "Where: choose performance details" }),
+				);
 				yield* play.expect(HtmlLocator.role("tab", { name: "Year" })).toExist();
 
 				yield* play.click(HtmlLocator.role("tab", { name: "Year" }));
@@ -146,7 +148,7 @@ describe("Filter picker components", () => {
 				Locator.fire(removeYear, "click", { pointerType: "" });
 				yield* TestHost.settle;
 
-				expect(focused).toEqual(["Remove year condition", "Add another performance detail"]);
+				expect(focused).toEqual(["Remove year condition", "And: add another performance detail"]);
 			}).pipe(Effect.scoped, Effect.provide(layers)),
 		);
 	});

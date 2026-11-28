@@ -107,8 +107,8 @@ export const AdvancedFilters = Html.component({
 						"aria-expanded": "false",
 						"aria-haspopup": "dialog",
 						"aria-label": hasFilters
-							? "Add another performance detail"
-							: "Choose performance details",
+							? "And: add another performance detail"
+							: "Where: choose performance details",
 					})
 					.class(addConditionClass)
 					.on("mouseenter", Message.PreloadRequested())

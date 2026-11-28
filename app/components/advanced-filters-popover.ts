@@ -120,7 +120,9 @@ export const AdvancedFiltersPopover = Html.component({
 							.id(addConditionId)
 							.attr(
 								"aria-label",
-								hasFilters ? "Add another performance detail" : "Choose performance details",
+								hasFilters
+									? "And: add another performance detail"
+									: "Where: choose performance details",
 							)
 							.class(addConditionClass),
 					})
