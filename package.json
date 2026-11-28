@@ -64,9 +64,6 @@
 	"knip": {
 		"entry": [
 			"app/tailwind.css"
-		],
-		"ignoreBinaries": [
-			"sqlite3"
 		]
 	}
 }
