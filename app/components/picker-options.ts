@@ -1,4 +1,4 @@
-import type { ComboboxItem } from "@effect/ui-kit";
+import type { ComboboxItem } from "effect/ui/kit";
 
 import type { FilterOptions } from "../search";
 import { normalizeName } from "../utils/normalize";

@@ -1,5 +1,5 @@
-import { Route } from "@effect/ui";
 import { Schema } from "effect";
+import { Route } from "effect/ui";
 
 import { filterKeys, type FilterChanges, type SearchParamKey, readSearch } from "./search";
 

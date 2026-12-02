@@ -1,5 +1,5 @@
-import { Query } from "@effect/ui";
 import { Record, Schema, SchemaGetter } from "effect";
+import { Query } from "effect/ui";
 
 import { FilterOptions, SearchFilters, SearchOptions, SearchVideo, filterKeys } from "./search";
 

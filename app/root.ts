@@ -1,6 +1,6 @@
-import { Head, Router, Subscription, UiSchema } from "@effect/ui";
-import { Html, HtmlHead } from "@effect/ui/html";
 import { Effect, Schema, Stream } from "effect";
+import { Head, Router, Subscription, UiSchema } from "effect/ui";
+import { Html, HtmlHead } from "effect/ui/html";
 
 import { AppRoute, additionalSearch } from "./routes";
 import { SearchPage } from "./search-page";

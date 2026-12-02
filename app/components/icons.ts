@@ -22,7 +22,7 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 
 const paths = {
 	ArrowTopRight:
