@@ -1,6 +1,6 @@
-import { Command, Component, UiSchema } from "@effect/ui";
-import { Html, HtmlCommand } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
+import { Command, Component, UiSchema } from "effect/ui";
+import { Html, HtmlCommand } from "effect/ui/html";
 
 import { SearchFilters, SearchOptions } from "../search";
 import { Icon } from "./icons";
@@ -111,7 +111,9 @@ export const AdvancedFilters = Html.component({
 							: "Where: choose performance details",
 					})
 					.class(addConditionClass)
-					.on("mouseenter", Message.PreloadRequested())
+					.on("pointerenter", ({ pointerType }) =>
+						pointerType === "mouse" ? Message.PreloadRequested() : undefined,
+					)
 					.on("focus", Message.PreloadRequested())
 					.on("click", Message.Opened())
 					.children(hasFilters ? "and…" : "where…"),

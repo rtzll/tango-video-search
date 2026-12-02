@@ -1,8 +1,8 @@
-import { Router } from "@effect/ui";
-import { Html, type HtmlHead, HtmlServer } from "@effect/ui/html";
-import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
-import { Locator, TestHost } from "@effect/ui/testing";
 import { Effect, Layer } from "effect";
+import { Router } from "effect/ui";
+import { Html, type HtmlHead, HtmlServer } from "effect/ui/html";
+import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
+import { Locator, TestHost } from "effect/ui/testing";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { App, appProps, appPropsFor } from "./root";

@@ -1,7 +1,7 @@
-import { Html } from "@effect/ui/html";
-import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
-import { Locator, TestHost, type TestHost as TestHostTypes } from "@effect/ui/testing";
 import { Effect, Layer } from "effect";
+import { Html } from "effect/ui/html";
+import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
+import { Locator, TestHost, type TestHost as TestHostTypes } from "effect/ui/testing";
 import { describe, expect, it } from "vite-plus/test";
 
 import { AdvancedFilters } from "./advanced-filters";
@@ -74,7 +74,7 @@ describe("Filter picker components", () => {
 				const trigger = HtmlLocator.role("combobox", { name: "Select orchestra" });
 				yield* play.expect(trigger).toHaveAttribute("aria-expanded", "false");
 
-				Locator.fire(play.root.get(trigger), "mouseenter", {});
+				Locator.fire(play.root.get(trigger), "pointerenter", { pointerType: "mouse" });
 				yield* TestHost.settle;
 
 				yield* play.click(trigger);

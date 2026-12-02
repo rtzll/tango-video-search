@@ -1,7 +1,7 @@
-import { Command, Component, Head, Router, UiSchema } from "@effect/ui";
-import { Html, HtmlHead } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { Command, Component, Head, Router, UiSchema } from "effect/ui";
+import { Html, HtmlHead } from "effect/ui/html";
 
 import { Icon } from "./components/icons";
 import { ResultsNavigation } from "./components/results-navigation";
@@ -310,7 +310,7 @@ export const SearchPage = Html.component({
 						),
 				),
 				h.div
-					.attr("aria-busy", String(waiting))
+					.attr("aria-busy", waiting ? "true" : "false")
 					.class(
 						"flex flex-col gap-3 transition-opacity duration-200",
 						waiting && "opacity-40 delay-150",

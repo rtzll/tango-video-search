@@ -1,7 +1,7 @@
-import { UiSchema } from "@effect/ui";
-import { Combobox as KitCombobox } from "@effect/ui-kit";
-import { Html } from "@effect/ui/html";
 import { Schema } from "effect";
+import { UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { Combobox as KitCombobox } from "effect/ui/kit";
 
 import { FilterOptions } from "../search";
 import { Icon } from "./icons";

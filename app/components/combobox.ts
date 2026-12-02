@@ -1,6 +1,6 @@
-import { Command, Component, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
 import { Effect, Schema } from "effect";
+import { Command, Component, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 
 import { FilterOptions } from "../search";
 import { Icon } from "./icons";
@@ -68,7 +68,9 @@ export const Combobox = Html.component({
 						"aria-label": ariaLabel,
 					})
 					.class(triggerClass)
-					.on("mouseenter", Message.PreloadRequested())
+					.on("pointerenter", ({ pointerType }) =>
+						pointerType === "mouse" ? Message.PreloadRequested() : undefined,
+					)
 					.on("focus", Message.PreloadRequested())
 					.on("click", ({ pointerType }) => Message.Activated({ focusSearch: pointerType === "" }))
 					.on(

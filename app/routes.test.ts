@@ -1,5 +1,5 @@
-import { Router } from "@effect/ui";
 import { Effect, Option } from "effect";
+import { Router } from "effect/ui";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

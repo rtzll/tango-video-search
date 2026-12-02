@@ -1,6 +1,6 @@
-import { Router } from "@effect/ui";
-import { HtmlServer } from "@effect/ui/html";
 import { Cause, Effect, Equal, Exit, Layer, Option, Tracer } from "effect";
+import { Router } from "effect/ui";
+import { HtmlServer } from "effect/ui/html";
 
 import { App, appPropsFor } from "../app/root";
 import { AppRoute } from "../app/routes";

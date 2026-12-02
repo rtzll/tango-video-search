@@ -1,6 +1,6 @@
-import type { View } from "@effect/ui";
-import { Toggle } from "@effect/ui-kit";
-import type { Html } from "@effect/ui/html";
+import type { View } from "effect/ui";
+import type { Html } from "effect/ui/html";
+import { Toggle } from "effect/ui/kit";
 
 import {
 	isSameResultFilterValue,

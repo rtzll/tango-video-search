@@ -1,8 +1,7 @@
-import { UiSchema } from "@effect/ui";
-import { Combobox, type ComboboxItem, Popover } from "@effect/ui-kit";
-import { makeTabs } from "@effect/ui-kit/Tabs";
-import { Html } from "@effect/ui/html";
 import { Schema } from "effect";
+import { UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { Combobox, type ComboboxItem, makeTabs, Popover } from "effect/ui/kit";
 
 import { SearchFilters, SearchOptions } from "../search";
 import { Icon } from "./icons";
@@ -260,16 +259,18 @@ export const AdvancedFiltersPopover = Html.component({
 					});
 
 				const popup = popover
-					.portal(h.dialog.attr("aria-label", "Add a filter condition"))
+					.portal(h.div)
 					?.children(
 						popover
 							.positioner(h.div)
 							.children(
 								popover
 									.popup(
-										h.div.class(
-											"border-border bg-panel flex max-h-[min(20rem,calc(100dvh-2rem),var(--available-height,100dvh))] w-[min(20rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-md border p-1 shadow-xl",
-										),
+										h.div
+											.attr("aria-label", "Add a filter condition")
+											.class(
+												"border-border bg-panel flex max-h-[min(20rem,calc(100dvh-2rem),var(--available-height,100dvh))] w-[min(20rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-md border p-1 shadow-xl",
+											),
 									)
 									.children(tabsView()),
 							),

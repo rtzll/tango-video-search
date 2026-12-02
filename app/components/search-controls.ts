@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 
 import type { SearchFilters, SearchOptions } from "../search";
 import { AdvancedFilters } from "./advanced-filters";
