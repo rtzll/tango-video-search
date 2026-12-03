@@ -39,17 +39,17 @@
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "^1.70.2",
-		"@cloudflare/vitest-plugin": "^1.10.0",
-		"@cloudflare/workers-types": "^5.20261127.1",
+		"@cloudflare/vitest-plugin": "^1.10.2",
+		"@cloudflare/workers-types": "^5.20261201.1",
 		"@types/node": "^24.19.4",
-		"knip": "^6.48.0",
+		"knip": "^6.50.0",
 		"rollup-plugin-visualizer": "7.3.0",
 		"tailwindcss": "^4.3.5",
 		"typescript": "^7.0.2",
 		"vite": "catalog:",
 		"vite-plus": "catalog:",
 		"vitest": "catalog:",
-		"wrangler": "^4.169.0"
+		"wrangler": "^4.170.0"
 	},
 	"overrides": {
 		"vite@*": "catalog:",
