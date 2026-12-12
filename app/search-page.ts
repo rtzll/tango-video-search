@@ -184,9 +184,10 @@ export const SearchPage = Html.component({
 	},
 	head: ({ props, queries }) => {
 		const { route } = props;
-		const { filters, page } = parseSearchRoute(route);
+		const { filters, page: requestedPage } = parseSearchRoute(route);
 		const facets = AsyncResult.isSuccess(queries.facets) ? queries.facets.value : undefined;
 		const results = AsyncResult.isSuccess(queries.results) ? queries.results.value : undefined;
+		const page = results?.page ?? requestedPage;
 		const firstVideo = results?.initialVideos[0];
 		const summary = summarizeFilters(filters, facets?.options, firstVideo);
 		const title = summary
