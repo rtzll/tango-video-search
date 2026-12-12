@@ -169,6 +169,45 @@ describe("SearchPage and App interactions", () => {
 		},
 	);
 
+	it("blocks stale pagination and cards while a new search loads but keeps Reset usable", async () => {
+		const pending = Deferred.makeUnsafe<void>();
+		const layers = Layer.mergeAll(
+			TestHost.layer(),
+			noopHtmlHost,
+			Router.memory({ routes: AppRoute, url: "/" }),
+			SearchResultsQuery.toLayer(({ filters }) =>
+				filters.dancer1
+					? Effect.as(Deferred.await(pending), {
+							...makePageResults(1),
+							totalPages: 1,
+							totalVideos: 1,
+						})
+					: Effect.succeed(makePageResults(1)),
+			),
+			SearchFacetsQuery.toLayer(() => Effect.succeed(sampleFacets)),
+		);
+
+		await Effect.runPromise(
+			Effect.gen(function* () {
+				const play = yield* HtmlPlay.make(App, appProps);
+				const next = HtmlLocator.role("link", { name: "Next" });
+				const dancer = HtmlLocator.role("button", { name: "Agustina Piaggio" });
+				const reset = HtmlLocator.role("button", { name: "Reset filters" });
+				expect(play.root.all(next)).toHaveLength(2);
+				yield* play.click(dancer);
+				yield* play.expect(next).toBeAbsent();
+				yield* play.expect(dancer).toBeAbsent();
+				yield* play.expect(reset).toExist();
+				yield* Deferred.succeed(pending, undefined);
+				yield* play.expect(Locator.text("Showing 1 performance")).toExist();
+				yield* play.expect(dancer).toExist();
+				yield* play.expect(next).toBeAbsent();
+				yield* play.click(reset);
+				expect(play.root.all(next)).toHaveLength(2);
+			}).pipe(Effect.scoped, Effect.provide(layers)),
+		);
+	});
+
 	it("prefetches pagination routes on link intent and serves page 2 from cache", async () => {
 		const fetchResults = vi.fn(({ page }: { readonly page: number }) =>
 			Effect.succeed(makePageResults(page)),
