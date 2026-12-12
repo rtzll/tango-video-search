@@ -31,6 +31,7 @@ export const Combobox = Html.component({
 	name: "FilterPicker",
 	props: Schema.Struct({
 		value: Selection,
+		loading: Schema.optionalKey(Schema.Boolean),
 		options: FilterOptions,
 		placeholder: Schema.String,
 		searchLabel: Schema.String,
@@ -52,7 +53,7 @@ export const Combobox = Html.component({
 		PreloadRequested: ($) => ($.model.activated ? $.model : $.run(PreloadComboboxPopup.make())),
 	},
 	view: (h, { activated, focusSearch }) => {
-		const { value, options, placeholder, searchLabel, ariaLabel } = h.props;
+		const { value, loading = false, options, placeholder, searchLabel, ariaLabel } = h.props;
 		const selectedLabel =
 			value === null ? placeholder : (getPickerIndex(options).labels.get(value) ?? value);
 
@@ -92,7 +93,7 @@ export const Combobox = Html.component({
 		}
 
 		return LazyComboboxPopup(h, {
-			props: { value, options, placeholder, searchLabel, ariaLabel, focusSearch },
+			props: { value, loading, options, placeholder, searchLabel, ariaLabel, focusSearch },
 			onEmit: { Picked: ({ value: pickedValue }) => Message.Picked({ value: pickedValue }) },
 			fallback: () => staticTrigger(),
 		});

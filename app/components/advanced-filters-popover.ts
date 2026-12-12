@@ -55,6 +55,7 @@ export const AdvancedFiltersPopover = Html.component({
 	name: "AdvancedFiltersPopover",
 	props: Schema.Struct({
 		filters: SearchFilters,
+		loading: Schema.Boolean,
 		options: SearchOptions,
 		selectedKey: AdvancedKey,
 		hasFilters: Schema.Boolean,
@@ -83,7 +84,7 @@ export const AdvancedFiltersPopover = Html.component({
 		Changed: ($, { key, value }) => $.emit(Event.Changed({ key, value })),
 	},
 	view: (h, { query, scrollRevision, resetScroll }) => {
-		const { filters, options, selectedKey, hasFilters } = h.props;
+		const { filters, loading, options, selectedKey, hasFilters } = h.props;
 		const available = advancedFilters.filter(
 			({ key }) => filters[key] === null && options[key].length > 0,
 		);
@@ -130,7 +131,7 @@ export const AdvancedFiltersPopover = Html.component({
 				function renderChoices(tab: (typeof advancedFilters)[number]) {
 					const tabOptions = options[tab.key];
 					const { counts } = getPickerIndex(tabOptions);
-					const { items: matching } = filterPickerOptions(tabOptions, query);
+					const matching = loading ? [] : filterPickerOptions(tabOptions, query).items;
 					const label = `Search ${tab.label.toLowerCase()}`;
 					const virtualized = matching.length > virtualizationThreshold;
 
@@ -200,11 +201,12 @@ export const AdvancedFiltersPopover = Html.component({
 											picker.items.map((item) =>
 												picker.item({ element: optionRow(item), value: item.value }),
 											),
-											picker
-												.empty(h.div)
-												.children(
-													h.p.class("text-muted py-3 text-center text-sm").children("No matches"),
-												),
+											picker.empty(h.div).children(
+												h.p
+													.attr("role", "status")
+													.class("text-muted py-3 text-center text-sm")
+													.children(loading ? "Loading options…" : "No matches"),
+											),
 										);
 
 							return h.div

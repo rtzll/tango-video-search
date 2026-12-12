@@ -46,7 +46,11 @@ const Message = UiSchema.TaggedEnum({
 
 export const AdvancedFilters = Html.component({
 	name: "AdvancedFilters",
-	props: Schema.Struct({ filters: SearchFilters, options: SearchOptions }),
+	props: Schema.Struct({
+		filters: SearchFilters,
+		loading: Schema.optionalKey(Schema.Boolean),
+		options: SearchOptions,
+	}),
 	model: Schema.Struct({
 		selectedKey: AdvancedKey,
 		open: Schema.Boolean,
@@ -87,7 +91,7 @@ export const AdvancedFilters = Html.component({
 			$.run(HtmlCommand.focus(ConditionGroup, () => Component.noop, { preventScroll: true })),
 	},
 	view: (h, { selectedKey, open }) => {
-		const { filters, options } = h.props;
+		const { filters, loading = false, options } = h.props;
 		const activeFilters = advancedFilters.filter(({ key }) => filters[key] !== null);
 		const available = advancedFilters.filter(
 			({ key }) => filters[key] === null && options[key].length > 0,
@@ -123,7 +127,7 @@ export const AdvancedFilters = Html.component({
 			available.length > 0 &&
 			(open
 				? LazyAdvancedFiltersPopover(h, {
-						props: { filters, options, selectedKey, hasFilters },
+						props: { filters, loading, options, selectedKey, hasFilters },
 						onEmit: {
 							Changed: ({ key, value }) => Message.Changed({ key, value }),
 							Closed: ({ restoreFocus }) => Message.Closed({ restoreFocus }),

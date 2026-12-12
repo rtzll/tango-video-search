@@ -7,6 +7,7 @@ import { Icon } from "./icons";
 
 interface SearchControlsProps<Message> {
 	filters: SearchFilters;
+	loading: boolean;
 	onFilterChange: (key: keyof SearchFilters, value: string | null) => Message;
 	onReset: Message;
 	options: SearchOptions;
@@ -14,7 +15,7 @@ interface SearchControlsProps<Message> {
 
 export function SearchControls<Message>(
 	h: Html.H<Message>,
-	{ filters, onFilterChange, onReset, options }: SearchControlsProps<Message>,
+	{ filters, loading, onFilterChange, onReset, options }: SearchControlsProps<Message>,
 ) {
 	const hasAnyFilters = Object.values(filters).some((value) => value !== null);
 	function combobox(
@@ -26,6 +27,7 @@ export function SearchControls<Message>(
 			key,
 			props: {
 				value: filters[key],
+				loading,
 				options: options[key],
 				placeholder: `any ${searchLabel}`,
 				searchLabel,
@@ -64,7 +66,7 @@ export function SearchControls<Message>(
 					.children(Icon(h, "Reset", 12)),
 		),
 		AdvancedFilters(h, {
-			props: { filters, options },
+			props: { filters, loading, options },
 			onEmit: { Changed: ({ key, value }) => onFilterChange(key, value) },
 		}),
 	];

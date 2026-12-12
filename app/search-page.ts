@@ -244,6 +244,7 @@ export const SearchPage = Html.component({
 
 		const controls = SearchControls(h, {
 			filters,
+			loading: h.queries.facets.waiting,
 			onFilterChange: (key, value) => Message.ChangedFilter({ key, value }),
 			onReset: Message.ResetFilters(),
 			options: facets?.options ?? emptyOptions,

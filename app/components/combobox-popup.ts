@@ -24,6 +24,7 @@ export const ComboboxPopup = Html.component({
 	name: "FilterPickerPopup",
 	props: Schema.Struct({
 		value: Selection,
+		loading: Schema.Boolean,
 		options: FilterOptions,
 		placeholder: Schema.String,
 		searchLabel: Schema.String,
@@ -51,12 +52,16 @@ export const ComboboxPopup = Html.component({
 		Picked: ($, { value }) => $.evolve(closed).emit(Event.Picked({ value })),
 	},
 	view: (h, { open, query, scrollRevision, resetScroll, focusSearch }) => {
-		const { value, options, placeholder, searchLabel, ariaLabel } = h.props;
+		const { value, loading, options, placeholder, searchLabel, ariaLabel } = h.props;
 		const anchorId = h.id("anchor");
 		const index = getPickerIndex(options);
 		const selectedLabel = value === null ? placeholder : (index.labels.get(value) ?? value);
-		const items = getPickerItemsWithEmpty(options, placeholder);
-		const { items: filteredItems, matchCount } = filterPickerOptions(options, query, placeholder);
+		// The query retains the previous options while loading. Keep the input live, but
+		// don't let auto-highlight or Enter select an option from the previous search.
+		const items = loading ? [] : getPickerItemsWithEmpty(options, placeholder);
+		const { items: filteredItems, matchCount } = loading
+			? { items, matchCount: 0 }
+			: filterPickerOptions(options, query, placeholder);
 		const virtualized = filteredItems.length > virtualizationThreshold;
 
 		return KitCombobox(h, {
@@ -139,7 +144,7 @@ export const ComboboxPopup = Html.component({
 									h.p
 										.attr("role", "status")
 										.class("text-muted py-3 text-center text-sm")
-										.children("No matches"),
+										.children(loading ? "Loading options…" : "No matches"),
 							),
 						);
 					}
