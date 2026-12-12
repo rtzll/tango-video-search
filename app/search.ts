@@ -103,7 +103,9 @@ export function readSearch(read: (key: SearchParamKey) => string | null | undefi
 			song: read("song") || null,
 			year: read("year") || null,
 		},
-		page: Math.max(1, requestedPage),
+		// Keep the initial database offset in range even if parseInt overflowed.
+		// The results query then clamps the page to the actual catalog size.
+		page: Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, requestedPage)),
 	};
 }
 
