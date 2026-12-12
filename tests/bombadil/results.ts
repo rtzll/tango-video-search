@@ -61,6 +61,9 @@ const results = extract(({ document, window, lastAction }) => {
 		canonicalPage,
 		filters: params.toString(),
 		pages: nav.map((element) => element.querySelector("span")?.textContent ?? ""),
+		directions: nav.map((element) =>
+			[...element.querySelectorAll("a")].map((link) => link.textContent.trim()).join(","),
+		),
 		invalidLinks: invalidLinks.map((link) => link.href),
 		clicked: click?.tag ?? "",
 		enter:
@@ -90,20 +93,41 @@ export const cardsMatchFilters = always(() => {
 	return !ready || mismatches.length === 0;
 });
 
-export const consistentPagination = always(() => {
-	const { ready, page, pages, ids, summary, invalidLinks } = results.current;
-	if (!ready) {
-		return true;
-	}
-	const pageMatches =
-		pages.length === 0
-			? page === 1
-			: pages.length === 2 && pages.every((text) => text.startsWith(`Page ${page} of `));
-	return (
-		pageMatches &&
-		!invalidLinks.length &&
-		(ids.length ? summary.startsWith("Showing ") : summary.startsWith("No performances"))
-	);
+export const consistentPagination = now(() => {
+	// The initial unfiltered page gives the capacity without importing the app's query layer.
+	const pageSize = results.current.ids.length;
+	return always(() => {
+		const { ready, page, pages, ids, summary, directions, invalidLinks } = results.current;
+		if (!ready) {
+			return true;
+		}
+		if (invalidLinks.length) {
+			return false;
+		}
+		if (summary === "No performances match these filters." || summary === "Showing 1 performance") {
+			return page === 1 && pages.length === 0 && ids.length === (summary.startsWith("No") ? 0 : 1);
+		}
+		const range = /^Showing (\d+)–(\d+) of ([\d,]+) performances$/.exec(summary);
+		if (!range || !pageSize) {
+			return false;
+		}
+		const total = Number(range[3].replaceAll(",", ""));
+		const lastPage = Math.ceil(total / pageSize);
+		const offset = (page - 1) * pageSize;
+		const end = Math.min(offset + pageSize, total);
+		const links = [page > 1 && "Previous", page < lastPage && "Next"].filter(Boolean).join(",");
+		return (
+			total > 1 &&
+			page >= 1 &&
+			page <= lastPage &&
+			Number(range[1]) === offset + 1 &&
+			Number(range[2]) === end &&
+			ids.length === end - offset &&
+			pages.length === (lastPage > 1 ? 2 : 0) &&
+			pages.every((text) => text === `Page ${page} of ${lastPage}`) &&
+			directions.every((direction) => direction === links)
+		);
+	});
 });
 
 export const filterChangesResetPage = always(() => {
