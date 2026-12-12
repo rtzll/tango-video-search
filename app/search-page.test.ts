@@ -1,4 +1,4 @@
-import { Effect, Layer } from "effect";
+import { Deferred, Effect, Layer } from "effect";
 import { Router } from "effect/ui";
 import { Html, type HtmlHead, HtmlServer } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
@@ -116,6 +116,58 @@ describe("SearchPage and App interactions", () => {
 			}).pipe(Effect.scoped, Effect.provide(layers)),
 		);
 	});
+
+	it.each(["second dancer", "song"])(
+		"keeps the %s picker searchable without offering stale options while filters load",
+		async (field) => {
+			const pending = Deferred.makeUnsafe<void>();
+			const filtered = {
+				...sampleFacets,
+				options: {
+					...sampleFacets.options,
+					dancer2: sampleFacets.options.dancer2.slice(1),
+					song: [{ count: 1, label: "La Yumba", value: "La Yumba" }],
+				},
+			};
+			const layers = Layer.mergeAll(
+				TestHost.layer(),
+				noopHtmlHost,
+				Router.memory({ routes: AppRoute, url: "/" }),
+				SearchResultsQuery.toLayer(({ page }) => Effect.succeed(makePageResults(page))),
+				SearchFacetsQuery.toLayer(({ filters }) =>
+					filters.dancer1
+						? Effect.as(Deferred.await(pending), filtered)
+						: Effect.succeed(sampleFacets),
+				),
+			);
+
+			await Effect.runPromise(
+				Effect.gen(function* () {
+					const play = yield* HtmlPlay.make(App, appProps);
+					yield* play.click(HtmlLocator.role("button", { name: "Agustina Piaggio" }));
+					const dancer = field === "second dancer";
+					yield* play.click(
+						dancer
+							? HtmlLocator.role("combobox", { name: "Select second dancer" })
+							: HtmlLocator.role("button", { name: "Where: choose performance details" }),
+					);
+					yield* play.expect(HtmlLocator.role("option")).toBeAbsent();
+					yield* play.expect(Locator.text("Loading options…")).toExist();
+					const input = HtmlLocator.role("combobox", {
+						name: dancer ? "Search dancer" : "Search song",
+					});
+					yield* play.type(input, dancer ? "carl" : "yumba");
+					yield* Deferred.succeed(pending, undefined);
+					yield* TestHost.settle;
+					yield* play.expect(Locator.text("Loading options…")).toBeAbsent();
+					yield* play
+						.expect(HtmlLocator.role("option", { name: dancer ? /Carlitos/ : /La Yumba/ }))
+						.toExist();
+					expect(play.root.all(HtmlLocator.role("option"))).toHaveLength(1);
+				}).pipe(Effect.scoped, Effect.provide(layers)),
+			);
+		},
+	);
 
 	it("prefetches pagination routes on link intent and serves page 2 from cache", async () => {
 		const fetchResults = vi.fn(({ page }: { readonly page: number }) =>
