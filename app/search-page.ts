@@ -186,7 +186,10 @@ export const SearchPage = Html.component({
 		const { route } = props;
 		const { filters, page: requestedPage } = parseSearchRoute(route);
 		const facets = AsyncResult.isSuccess(queries.facets) ? queries.facets.value : undefined;
-		const results = AsyncResult.isSuccess(queries.results) ? queries.results.value : undefined;
+		const results =
+			AsyncResult.isSuccess(queries.results) && !queries.results.waiting
+				? queries.results.value
+				: undefined;
 		const page = results?.page ?? requestedPage;
 		const firstVideo = results?.initialVideos[0];
 		const summary = summarizeFilters(filters, facets?.options, firstVideo);
@@ -230,6 +233,9 @@ export const SearchPage = Html.component({
 		const results = AsyncResult.isSuccess(h.queries.results) ? h.queries.results.value : undefined;
 		const { waiting } = h.queries.results;
 
+		// Keep the previous page in place during the fetch, without letting its
+		// controls apply the previous result set to the new search URL.
+		const inert = waiting ? "" : undefined;
 		const navigation = results && {
 			getPageHref: (page: number) => paginationHref(route, page, additionalSearch),
 			page: results.page,
@@ -303,15 +309,19 @@ export const SearchPage = Html.component({
 									.children("Retry"),
 							),
 					navigation &&
-						h.div.class("mt-4 sm:mt-2").children(
-							ResultsNavigation(h, {
-								...navigation,
-								announce: true,
-								ariaLabel: "Results pages, top",
-							}),
-						),
+						h.div
+							.attr("inert", inert)
+							.class("mt-4 sm:mt-2")
+							.children(
+								ResultsNavigation(h, {
+									...navigation,
+									announce: true,
+									ariaLabel: "Results pages, top",
+								}),
+							),
 				),
 				h.div
+					.attr("inert", inert)
 					.attr("aria-busy", waiting ? "true" : "false")
 					.class(
 						"flex flex-col gap-3 transition-opacity duration-200",
