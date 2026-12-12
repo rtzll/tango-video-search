@@ -91,6 +91,47 @@ describe("Filter picker components", () => {
 		);
 	});
 
+	it("picks the matching orchestra with Enter even when replacing an existing filter", async () => {
+		await Effect.runPromise(
+			Effect.gen(function* () {
+				const play = yield* HtmlPlay.make(Combobox, {
+					ariaLabel: "Select orchestra",
+					options: sampleOptions.orchestra,
+					placeholder: "any orchestra",
+					searchLabel: "orchestra",
+					value: "Osvaldo Pugliese",
+				});
+				yield* play.click(HtmlLocator.role("combobox", { name: "Select orchestra" }));
+				const input = HtmlLocator.role("combobox", { name: "Search orchestra" });
+				yield* play.type(input, "darienzo");
+				yield* play.keydown(input, "Enter");
+				expect(play.root.emitted).toEqual([{ _tag: "Picked", value: "Juan D'Arienzo" }]);
+			}).pipe(Effect.scoped, Effect.provide([TestHost.layer(), makeSpyHtmlHost([])])),
+		);
+	});
+
+	it("keeps the clear option available after erasing an unmatched query", async () => {
+		await Effect.runPromise(
+			Effect.gen(function* () {
+				const play = yield* HtmlPlay.make(Combobox, {
+					ariaLabel: "Select first dancer",
+					options: sampleOptions.dancer1,
+					placeholder: "any dancer",
+					searchLabel: "dancer",
+					value: "Agustina Piaggio",
+				});
+				yield* play.click(HtmlLocator.role("combobox", { name: "Select first dancer" }));
+				const input = HtmlLocator.role("combobox", { name: "Search dancer" });
+				yield* play.type(input, "nobody");
+				yield* play.expect(Locator.text("No matches")).toExist();
+				expect(play.root.all(HtmlLocator.role("option"))).toHaveLength(0);
+				yield* play.type(input, "");
+				yield* play.click(HtmlLocator.role("option", { name: "any dancer" }));
+				expect(play.root.emitted).toEqual([{ _tag: "Picked", value: null }]);
+			}).pipe(Effect.scoped, Effect.provide([TestHost.layer(), makeSpyHtmlHost([])])),
+		);
+	});
+
 	it("lazy-loads AdvancedFiltersPopover, switches tabs, and emits Changed", async () => {
 		const focused: string[] = [];
 		const layers = Layer.mergeAll(TestHost.layer(), makeSpyHtmlHost(focused));
@@ -180,7 +221,7 @@ describe("Filter picker components", () => {
 				const searchInput = HtmlLocator.role("combobox", { name: "Search dancer" });
 				yield* play.type(searchInput, "Dancer 120");
 				yield* play.expect(HtmlLocator.role("option", { name: /Dancer 120/ })).toExist();
-				yield* play.click(HtmlLocator.role("option", { name: /Dancer 120/ }));
+				yield* play.keydown(searchInput, "Enter");
 				expect(play.root.emitted).toEqual([{ _tag: "Picked", value: "Dancer 120" }]);
 			}).pipe(Effect.scoped, Effect.provide(layers)),
 		);
