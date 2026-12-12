@@ -115,21 +115,22 @@ export const filterChangesResetPage = always(() => {
 	});
 });
 
-// Capture the first page from the current snapshot instead of hard-coding the catalog size.
-export const resetRestoresHome = now(() => {
+// Reset changes the URL immediately. Back can interrupt the request before it renders.
+export const resetClearsFilters = always(() => {
+	const { reset, filters, page } = results.current;
+	return !reset || (!filters && page === 1);
+});
+
+// Check every completed return home against the initial catalog, including history navigation.
+export const homeMatchesInitialResults = now(() => {
 	const { summary, ids } = results.current;
-	return always(
-		() =>
-			!results.current.reset ||
-			eventually(() => {
-				const { current } = results;
-				return (
-					current.ready &&
-					!current.filters &&
-					current.page === 1 &&
-					current.summary === summary &&
-					current.ids.join(",") === ids.join(",")
-				);
-			}).within(5, "seconds"),
-	);
+	return always(() => {
+		const { current } = results;
+		return (
+			!current.ready ||
+			current.filters !== "" ||
+			current.page !== 1 ||
+			(current.summary === summary && current.ids.join(",") === ids.join(","))
+		);
+	});
 });
