@@ -30,6 +30,8 @@
 		"typecheck": "tsc",
 		"knip": "knip",
 		"test": "vp test run",
+		"test:explore": "node scripts/explore.ts",
+		"test:reproduce": "node scripts/explore.ts --reproduce",
 		"test:watch": "vp test"
 	},
 	"dependencies": {
@@ -38,6 +40,7 @@
 		"effect": "4.2.1"
 	},
 	"devDependencies": {
+		"@antithesishq/bombadil": "0.8.1",
 		"@cloudflare/vite-plugin": "^1.72.1",
 		"@cloudflare/vitest-plugin": "^1.10.4",
 		"@cloudflare/workers-types": "^5.20261207.1",
@@ -61,7 +64,8 @@
 	"packageManager": "pnpm@12.11.2",
 	"knip": {
 		"entry": [
-			"app/tailwind.css"
+			"app/tailwind.css",
+			"tests/bombadil/specification.ts"
 		]
 	}
 }
