@@ -157,6 +157,10 @@ describe("SearchPage and App interactions", () => {
 						name: dancer ? "Search dancer" : "Search song",
 					});
 					yield* play.type(input, dancer ? "carl" : "yumba");
+					// The combobox handles an Enter without a highlight on keyup.
+					Locator.fire(play.root.get(input), "keyup", { key: "Enter", composing: false });
+					yield* TestHost.settle;
+					yield* play.expect(input).toExist();
 					yield* Deferred.succeed(pending, undefined);
 					yield* TestHost.settle;
 					yield* play.expect(Locator.text("Loading options…")).toBeAbsent();
@@ -164,6 +168,12 @@ describe("SearchPage and App interactions", () => {
 						.expect(HtmlLocator.role("option", { name: dancer ? /Carlitos/ : /La Yumba/ }))
 						.toExist();
 					expect(play.root.all(HtmlLocator.role("option"))).toHaveLength(1);
+					yield* play.keydown(input, "Enter");
+					const router = yield* Router.Router;
+					const params = new URL(router.location().url, "https://test.invalid").searchParams;
+					expect(params.get(dancer ? "dancer2" : "song")).toBe(
+						dancer ? "Carlitos Espinoza" : "La Yumba",
+					);
 				}).pipe(Effect.scoped, Effect.provide(layers)),
 			);
 		},
