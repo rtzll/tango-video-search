@@ -83,14 +83,14 @@ export function filterPickerOptions(
 		matchCount = options.length;
 		filtered = placeholder === undefined ? options : getPickerItemsWithEmpty(options, placeholder);
 	} else {
-		const matched: ComboboxItem[] =
-			placeholder === undefined ? [] : [{ label: placeholder, value: "" }];
+		// Auto-highlight should target a search result. Offer "any" only with an empty query.
+		const matched: ComboboxItem[] = [];
 		for (let i = 0; i < options.length; i++) {
 			if (index.normalized[i]!.includes(normalizedQuery)) {
 				matched.push(options[i]!);
 			}
 		}
-		matchCount = placeholder === undefined ? matched.length : matched.length - 1;
+		matchCount = matched.length;
 		filtered = matched;
 	}
 

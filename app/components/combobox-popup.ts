@@ -149,7 +149,7 @@ export const ComboboxPopup = Html.component({
 						highlighted: picker.highlighted,
 						scrollRevision,
 						resetScroll,
-						divider: true,
+						divider: choices[0]?.value === "",
 						viewport: h.div.class("max-h-80 min-h-0 overflow-y-auto px-1 pb-1"),
 						wrapList: (rows) => picker.list(h.div).children(rows),
 						row: optionRow,
