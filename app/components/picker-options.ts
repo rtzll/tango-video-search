@@ -1,7 +1,7 @@
 import type { ComboboxItem } from "effect/ui/kit";
 
 import type { FilterOptions } from "../search";
-import { normalizeName } from "../utils/normalize";
+import { normalizePickerText } from "../utils/normalize";
 
 type Options = typeof FilterOptions.Type;
 
@@ -32,7 +32,7 @@ function getInternalIndex(options: Options): InternalPickerIndex {
 		const normalized = options.map((option) => {
 			counts.set(option.value, option.count);
 			labels.set(option.value, option.label);
-			return normalizeName(option.label);
+			return normalizePickerText(option.label);
 		});
 		cached = {
 			counts,
@@ -75,7 +75,7 @@ export function filterPickerOptions(
 		return { items: previous.filtered, matchCount: previous.matchCount };
 	}
 
-	const normalizedQuery = normalizeName(query.trim());
+	const normalizedQuery = normalizePickerText(query);
 	let filtered: readonly ComboboxItem[];
 	let matchCount: number;
 
