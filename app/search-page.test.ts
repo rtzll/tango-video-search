@@ -61,12 +61,14 @@ function makePageResults(page: number) {
 	};
 }
 
-function renderSearchHead(url: string) {
+function renderSearchHead(url: string, lastPage = 2) {
 	return Effect.runPromise(
 		HtmlServer.renderToHtml(App, appPropsFor(url)).pipe(
 			Effect.provide([
 				Router.static({ routes: AppRoute, url }),
-				SearchResultsQuery.toLayer(({ page }) => Effect.succeed(makePageResults(page))),
+				SearchResultsQuery.toLayer(({ page }) =>
+					Effect.succeed({ ...makePageResults(Math.min(page, lastPage)), totalPages: lastPage }),
+				),
 				SearchFacetsQuery.toLayer(() => Effect.succeed(sampleFacets)),
 			]),
 		),
@@ -251,6 +253,19 @@ describe("SearchPage and App interactions", () => {
 			page: "2",
 		});
 		expect(filtered.head).not.toContain("utm_source");
+	});
+
+	it("uses the actual last page for the title, OpenGraph and canonical link", async () => {
+		const { head } = await renderSearchHead("/?page=999");
+		expect(head).toContain("<title data-eui>Page 2 — Tango Video Search</title>");
+		expect(head).toContain('property="og:title" content="Page 2 — Tango Video Search"');
+		expect(head).toContain('rel="canonical" href="https://tvs.christianrotzoll.com/?page=2"');
+
+		const single = await renderSearchHead("/?year=2024&page=999", 1);
+		expect(single.head).toContain("<title data-eui>2024 — Tango Video Search</title>");
+		expect(single.head).toContain(
+			'rel="canonical" href="https://tvs.christianrotzoll.com/?year=2024"',
+		);
 	});
 
 	it("recovers from failed results and facets queries via retry buttons", async () => {
