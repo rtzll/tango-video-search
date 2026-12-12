@@ -70,6 +70,10 @@ local D1 database. The pinned Bombadil package supports Linux (x64 and arm64)
 and Apple silicon macOS. The runner builds the app and starts its own local
 Worker at `http://127.0.0.1:18787`. Run one exploration at a time.
 
+The checks compare each return to the unfiltered first page with the initial
+video IDs and count. If the local database refreshes during a run, start a
+new run on the updated snapshot.
+
 ```sh
 vp run test:explore
 vp run test:explore --duration 5m --mobile
