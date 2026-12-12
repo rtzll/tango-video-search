@@ -107,11 +107,13 @@ export const consistentPagination = now(() => {
 		if (summary === "No performances match these filters." || summary === "Showing 1 performance") {
 			return page === 1 && pages.length === 0 && ids.length === (summary.startsWith("No") ? 0 : 1);
 		}
-		const range = /^Showing (\d+)–(\d+) of ([\d,]+) performances$/.exec(summary);
+		const range = /^Showing (?<start>\d+)–(?<end>\d+) of (?<total>[\d,]+) performances$/.exec(
+			summary,
+		)?.groups;
 		if (!range || !pageSize) {
 			return false;
 		}
-		const total = Number(range[3].replaceAll(",", ""));
+		const total = Number(range.total.replaceAll(",", ""));
 		const lastPage = Math.ceil(total / pageSize);
 		const offset = (page - 1) * pageSize;
 		const end = Math.min(offset + pageSize, total);
@@ -120,8 +122,8 @@ export const consistentPagination = now(() => {
 			total > 1 &&
 			page >= 1 &&
 			page <= lastPage &&
-			Number(range[1]) === offset + 1 &&
-			Number(range[2]) === end &&
+			Number(range.start) === offset + 1 &&
+			Number(range.end) === end &&
 			ids.length === end - offset &&
 			pages.length === (lastPage > 1 ? 2 : 0) &&
 			pages.every((text) => text === `Page ${page} of ${lastPage}`) &&

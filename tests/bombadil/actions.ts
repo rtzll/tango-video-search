@@ -9,12 +9,17 @@ import { back, forward, reload, scroll } from "@antithesishq/bombadil/browser/de
 
 // Sample controls by purpose so the many card buttons don't crowd out the pickers.
 // Skip offscreen virtual rows and controls covered by a popup or view transition.
-const controls = extract(({ document }) => {
+const controls = extract(({ document, window }) => {
 	const targets = (selector: string) =>
 		[...document.querySelectorAll(selector)].flatMap((element) => {
 			const rect = element.getBoundingClientRect();
 			const x = rect.left + rect.width / 2;
 			const y = rect.top + rect.height / 2;
+			// Chrome can hit-test a fractional negative coordinate at the edge of
+			// the viewport. Bombadil rejects the entire action in that case.
+			if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) {
+				return [];
+			}
 			if (!element.contains(document.elementFromPoint(x, y))) {
 				return [];
 			}
