@@ -84,7 +84,10 @@ export const ComboboxPopup = Html.component({
 			},
 			onEmit: {
 				RequestedOpen: () => Message.Opened(),
-				RequestedClose: () => Message.Closed(),
+				// Enter with no highlight requests a close with reason "none".
+				// Keep the typed query until it has a chance to match.
+				RequestedClose: ({ reason }) =>
+					loading && reason === "none" ? undefined : Message.Closed(),
 				RequestedInputValue: ({ inputValue }) => Message.Typed({ query: inputValue }),
 				Picked: ({ value: pickedValue }) =>
 					Message.Picked({
