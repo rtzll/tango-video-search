@@ -58,6 +58,41 @@ Run the built Worker locally through Wrangler:
 vp run preview
 ```
 
+### Browser exploration
+
+Run `vp run test` for deterministic regression tests. Use
+[Bombadil](https://antithesishq.github.io/bombadil/) after changes to filters,
+navigation, caching or Effect UI. It tries different sequences of clicks,
+typing, keyboard selection, scrolling and history navigation.
+
+The optional browser commands require Chrome or Chromium and a populated
+local D1 database. The pinned Bombadil package supports Linux (x64 and arm64)
+and Apple silicon macOS. The runner builds the app and starts its own local
+Worker at `http://127.0.0.1:18787`. Run one exploration at a time.
+
+```sh
+vp run test:explore
+vp run test:explore --duration 5m --mobile
+vp run test:explore --duration 30s --keep-trace
+```
+
+The default run lasts up to two minutes and stops at the first violation.
+`--mobile` sets a 375 × 740 viewport. Failed runs keep a trace with screenshots
+in `.cache/bombadil/`. Successful runs remove their trace unless you pass
+`--keep-trace`. To inspect or replay a failure, substitute the printed path
+for the example below.
+
+```sh
+vp exec bombadil browser inspect .cache/bombadil/recording.bin
+vp run test:reproduce .cache/bombadil/recording.bin
+```
+
+Keep the same data snapshot and filename for replay. The runner recognizes
+mobile recordings by the `.mobile.bin` suffix. Timing can vary between runs.
+Turn confirmed failures into focused regression tests in `app/`. The
+[browser checks](tests/bombadil/specification.ts) run separately from
+`vp run check` and the pull request workflow.
+
 ### Inspecting the browser bundle
 
 Run `vp run build:analyze` and open `build/analyze/client-bundle.html` in a browser.
