@@ -132,6 +132,17 @@ it("renders search results and hydrates a filter-options failure", async () => {
 	expect(html).toContain('"_tag":"SearchQueryError","reason":"unavailable"');
 });
 
+it.each([19, 310])(
+	"clamps a %i-digit page in a bookmarked search without failing the database query",
+	async (digits) => {
+		const response = await worker.fetch(
+			`https://example.com/api/search?page=${"9".repeat(digits)}`,
+		);
+		expect(response.status).toBe(200);
+		expect(await response.json()).toMatchObject({ page: 1, totalPages: 1, totalVideos: 3 });
+	},
+);
+
 describe("loadSearchPage", () => {
 	it("returns the first page and every available filter option", async () => {
 		const result = await loadSearchPage(createDatabase(database), {
