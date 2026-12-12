@@ -156,6 +156,33 @@ describe("Filter picker components", () => {
 		);
 	});
 
+	it("filters Korean channel names and picks the matching channel ID with Enter", async () => {
+		await Effect.runPromise(
+			Effect.gen(function* () {
+				const play = yield* HtmlPlay.make(AdvancedFilters, {
+					filters: emptyFilters,
+					options: {
+						...sampleOptions,
+						channel: [
+							...sampleOptions.channel,
+							{ count: 2, label: "김진호(Jinho TangoTube)", value: "ch-2" },
+							{ count: 1, label: "김진영", value: "ch-3" },
+						],
+					},
+				});
+				yield* play.click(
+					HtmlLocator.role("button", { name: "Where: choose performance details" }),
+				);
+				yield* play.click(HtmlLocator.role("tab", { name: "Channel" }));
+				const input = HtmlLocator.role("combobox", { name: "Search channel" });
+				yield* play.type(input, "김진호");
+				expect(play.root.all(HtmlLocator.role("option"))).toHaveLength(1);
+				yield* play.keydown(input, "Enter");
+				expect(play.root.emitted).toEqual([{ _tag: "Changed", key: "channel", value: "ch-2" }]);
+			}).pipe(Effect.scoped, Effect.provide([TestHost.layer(), makeSpyHtmlHost([])])),
+		);
+	});
+
 	it("restores focus to neighbor chip and then to the add trigger on keyboard removal", async () => {
 		const focused: string[] = [];
 		const layers = Layer.mergeAll(TestHost.layer(), makeSpyHtmlHost(focused));
