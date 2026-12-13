@@ -41,18 +41,18 @@
 	},
 	"devDependencies": {
 		"@antithesishq/bombadil": "0.8.1",
-		"@cloudflare/vite-plugin": "^1.72.1",
-		"@cloudflare/vitest-plugin": "^1.10.4",
-		"@cloudflare/workers-types": "^5.20261207.1",
-		"@types/node": "^24.19.4",
-		"knip": "^6.53.0",
+		"@cloudflare/vite-plugin": "^1.72.2",
+		"@cloudflare/vitest-plugin": "^1.11.3",
+		"@cloudflare/workers-types": "^5.20261210.1",
+		"@types/node": "^24.19.5",
+		"knip": "^6.55.0",
 		"rollup-plugin-visualizer": "7.3.0",
 		"tailwindcss": "^4.3.5",
 		"typescript": "^7.0.2",
 		"vite": "catalog:",
 		"vite-plus": "catalog:",
 		"vitest": "catalog:",
-		"wrangler": "^4.171.1"
+		"wrangler": "^4.173.1"
 	},
 	"overrides": {
 		"vite@*": "catalog:",
