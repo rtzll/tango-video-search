@@ -1,7 +1,5 @@
 /// <reference types="node" />
 
-import { spawn } from "node:child_process";
-import { once } from "node:events";
 import { mkdirSync, statSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -9,6 +7,8 @@ import { parseArgs } from "node:util";
 import { Effect, Schema } from "effect";
 import { createBuilder } from "vite";
 import { unstable_dev } from "wrangler";
+
+import { runBombadil } from "./bombadil.ts";
 
 const traceDir = ".cache/bombadil";
 const specification = "tests/bombadil/specification.ts";
@@ -68,27 +68,6 @@ const preview = Effect.acquireRelease(
 	),
 	(worker) => Effect.promise(() => worker.stop()),
 );
-
-function runBombadil(args: string[]) {
-	return Effect.promise(async (signal) => {
-		// The npm executable wraps a native child. Interrupt the entire process group.
-		const child = spawn("bombadil", args, { stdio: "inherit", detached: true });
-		const stop = () => {
-			if (child.pid !== undefined && child.exitCode === null) {
-				process.kill(-child.pid, "SIGTERM");
-			}
-		};
-		signal.addEventListener("abort", stop, { once: true });
-		try {
-			const [code, reason] = await once(child, "exit");
-			if (code !== 0) {
-				throw new Error(`Bombadil exited with ${reason ?? code}`);
-			}
-		} finally {
-			signal.removeEventListener("abort", stop);
-		}
-	});
-}
 
 const main = Effect.gen(function* () {
 	const { args, output, keep } = options();

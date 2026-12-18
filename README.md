@@ -80,6 +80,10 @@ vp run test:explore --duration 5m --mobile
 vp run test:explore --duration 30s --keep-trace
 ```
 
+Exploration and replay use a private Chrome profile for each run. The runner
+closes its own headless browser and removes the profile on completion, failure,
+or Ctrl+C. Other Chrome sessions stay open.
+
 The default run lasts up to two minutes and stops at the first violation.
 `--mobile` sets a 375 × 740 viewport. Failed runs keep a trace with screenshots
 in `.cache/bombadil/`. Successful runs remove their trace unless you pass
