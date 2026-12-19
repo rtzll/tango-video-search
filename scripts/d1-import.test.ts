@@ -17,7 +17,24 @@ function response(result: object) {
 
 describe("D1 bulk import", () => {
 	afterEach(() => {
+		vi.restoreAllMocks();
 		vi.unstubAllGlobals();
+	});
+
+	it("only prints D1 progress messages in verbose mode", async () => {
+		const log = vi.spyOn(console, "log").mockImplementation(() => {});
+		vi.stubGlobal(
+			"fetch",
+			vi
+				.fn()
+				.mockImplementation(() =>
+					response({ status: "complete", messages: ["Processed 37 queries."] }),
+				),
+		);
+		await importSnapshot(sql, options);
+		expect(log).not.toHaveBeenCalled();
+		await importSnapshot(sql, { ...options, verbose: true });
+		expect(log).toHaveBeenCalledExactlyOnceWith("Processed 37 queries.");
 	});
 
 	it("uploads without API credentials, verifies the ETag and polls until complete", async () => {

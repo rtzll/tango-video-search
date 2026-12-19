@@ -70,6 +70,7 @@ interface BaseOptions {
 	dataDir: string;
 	database: string;
 	dryRun: boolean;
+	verbose: boolean;
 	noLocalSymlink: boolean;
 	outDir: string;
 	reset: boolean;
@@ -109,6 +110,7 @@ Options:
   --sql-only              Only write the SQL dump; do not import it
   --no-local-symlink      Skip updating data/sqlite.db
   --dry-run               Print commands without executing them
+  --verbose               Show file paths, commands, and import progress
   -h, --help              Show help
 `);
 }
@@ -127,6 +129,7 @@ function parseArgs(): Options {
 		dataDir: "data",
 		database: DEFAULT_DATABASE,
 		dryRun: false,
+		verbose: false,
 		noLocalSymlink: false,
 		outDir: ".cache/cloudflare-db",
 		reset: false,
@@ -185,6 +188,11 @@ function parseArgs(): Options {
 			}
 			case "--dry-run": {
 				options.dryRun = true;
+				options.verbose = true;
+				break;
+			}
+			case "--verbose": {
+				options.verbose = true;
 				break;
 			}
 			case "--help":
@@ -232,11 +240,17 @@ function temporaryDirectory(parent: string, prefix: string) {
 	);
 }
 
-const updateLocalSymlink = Effect.fnUntraced(function* (dataDir: string, targetFileName: string) {
+const updateLocalSymlink = Effect.fnUntraced(function* (
+	dataDir: string,
+	targetFileName: string,
+	verbose: boolean,
+) {
 	const symlinkPath = join(dataDir, "sqlite.db");
 	if (lstatSync(symlinkPath, { throwIfNoEntry: false })?.isSymbolicLink()) {
 		if (readlinkSync(symlinkPath) === targetFileName) {
-			console.log(`Local symlink already up to date: ${symlinkPath} -> ${targetFileName}`);
+			if (verbose) {
+				console.log(`Local symlink already up to date: ${symlinkPath} -> ${targetFileName}`);
+			}
 			return;
 		}
 	}
@@ -245,7 +259,9 @@ const updateLocalSymlink = Effect.fnUntraced(function* (dataDir: string, targetF
 	const temporaryLink = join(directory, "sqlite.db");
 	symlinkSync(targetFileName, temporaryLink);
 	renameSync(temporaryLink, symlinkPath);
-	console.log(`Updated local symlink: ${symlinkPath} -> ${targetFileName}`);
+	if (verbose) {
+		console.log(`Updated local symlink: ${symlinkPath} -> ${targetFileName}`);
+	}
 });
 
 function quoteSqlString(value: string) {
@@ -531,10 +547,12 @@ const writeSqlDump = Effect.fnUntraced(function* (
 	databasePath: string,
 	outputPath: string,
 	metadata: Metadata,
-	{ dryRun, reset }: Pick<Options, "dryRun" | "reset">,
+	{ dryRun, reset, verbose }: Pick<Options, "dryRun" | "reset" | "verbose">,
 ) {
-	console.log(`$ sqlite3 ${databasePath} .schema --nosys > ${outputPath}`);
-	console.log(`$ sqlite3 ${databasePath} <table exports> >> ${outputPath}`);
+	if (verbose) {
+		console.log(`$ sqlite3 ${databasePath} .schema --nosys > ${outputPath}`);
+		console.log(`$ sqlite3 ${databasePath} <table exports> >> ${outputPath}`);
+	}
 
 	if (dryRun) {
 		return;
@@ -585,7 +603,9 @@ const importSql = Effect.fnUntraced(function* (sqlPath: string, options: Options
 			? database.id
 			: options.database;
 	if (options.target.kind === "remote") {
-		console.log(`D1 bulk import: ${sqlPath} -> ${target}`);
+		if (options.verbose) {
+			console.log(`D1 bulk import: ${sqlPath} -> ${target}`);
+		}
 		if (options.dryRun) {
 			return;
 		}
@@ -610,6 +630,7 @@ const importSql = Effect.fnUntraced(function* (sqlPath: string, options: Options
 				databaseId: target,
 				token,
 				signal,
+				verbose: options.verbose,
 			});
 		});
 	}
@@ -636,10 +657,17 @@ const importSql = Effect.fnUntraced(function* (sqlPath: string, options: Options
 		"snapshot_imports",
 	];
 
-	const pretty = args.map((arg) => (/\s/.test(arg) ? JSON.stringify(arg) : arg)).join(" ");
-	console.log(`$ cf ${pretty}`);
-	if (!options.dryRun) {
+	if (options.verbose) {
+		const pretty = args.map((arg) => (/\s/.test(arg) ? JSON.stringify(arg) : arg)).join(" ");
+		console.log(`$ cf ${pretty}`);
+	}
+	if (options.dryRun) {
+		return;
+	}
+	if (options.verbose) {
 		yield* runProcess("cf", args);
+	} else {
+		yield* Effect.promise((signal) => execFileAsync("cf", args, { signal }));
 	}
 });
 
@@ -652,8 +680,10 @@ const main = Effect.gen(function* () {
 	const sqlPath = join(outDir, `${basename(latest.name, ".db")}.sql`);
 	const updatedAt = new Date(`${latest.date}T00:00:00.000Z`).toISOString();
 
-	console.log(`Latest database file: ${databasePath}`);
-	console.log(`D1 database: ${options.database} (${options.target.kind})`);
+	if (options.verbose) {
+		console.log(`Latest database file: ${databasePath}`);
+		console.log(`D1 database: ${options.database} (${options.target.kind})`);
+	}
 
 	let outputPath = sqlPath;
 	if (!options.dryRun) {
@@ -665,7 +695,9 @@ const main = Effect.gen(function* () {
 	if (!options.dryRun) {
 		renameSync(outputPath, sqlPath);
 	}
-	console.log(`SQL dump: ${sqlPath}`);
+	if (options.verbose || options.sqlOnly) {
+		console.log(`SQL dump: ${sqlPath}`);
+	}
 
 	if (!options.sqlOnly) {
 		yield* importSql(sqlPath, options);
@@ -677,7 +709,7 @@ const main = Effect.gen(function* () {
 				`[dry-run] Would update local symlink: ${join(dataDir, "sqlite.db")} -> ${latest.name}`,
 			);
 		} else {
-			yield* updateLocalSymlink(dataDir, latest.name);
+			yield* updateLocalSymlink(dataDir, latest.name, options.verbose);
 		}
 	}
 
@@ -688,7 +720,7 @@ const main = Effect.gen(function* () {
 	console.log(
 		options.dryRun
 			? "Cloudflare D1 database update dry run completed."
-			: "Cloudflare D1 database update completed.",
+			: `Updated ${options.target.kind} D1 ${options.database} from ${latest.name}.`,
 	);
 }).pipe(Effect.scoped);
 

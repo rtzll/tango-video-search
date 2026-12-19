@@ -25,11 +25,13 @@ export async function importSnapshot(
 		databaseId,
 		token,
 		signal,
+		verbose = false,
 	}: {
 		accountId: string;
 		databaseId: string;
 		token: string;
 		signal: AbortSignal;
+		verbose?: boolean;
 	},
 ) {
 	const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/d1/database/${encodeURIComponent(databaseId)}/import`;
@@ -52,8 +54,10 @@ export async function importSnapshot(
 		if (result.success === false || result.status === "error") {
 			throw new Error(result.error || "D1 import failed.");
 		}
-		for (const message of result.messages ?? []) {
-			console.log(message);
+		if (verbose) {
+			for (const message of result.messages ?? []) {
+				console.log(message);
+			}
 		}
 		return result;
 	}
