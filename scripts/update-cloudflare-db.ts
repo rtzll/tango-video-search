@@ -17,6 +17,7 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
@@ -24,6 +25,7 @@ import { promisify } from "node:util";
 import { Effect } from "effect";
 
 import { database } from "../cloudflare.config.ts";
+import { importSnapshot } from "./d1-import.ts";
 import { parseNamedRows } from "./sqlite-json.ts";
 
 const DEFAULT_DATABASE = process.env.CLOUDFLARE_D1_DATABASE ?? database.name;
@@ -71,6 +73,7 @@ interface BaseOptions {
 	noLocalSymlink: boolean;
 	outDir: string;
 	reset: boolean;
+	yes: boolean;
 	sqlOnly: boolean;
 }
 
@@ -102,6 +105,7 @@ Options:
   --local                 Import into local D1 (default)
   --persist-to <path>     Local D1 persistence directory (default: .cloudflare/state)
   --reset                 Drop known tables inside the generated import before loading data
+  --yes                   Confirm the remote import without prompting
   --sql-only              Only write the SQL dump; do not import it
   --no-local-symlink      Skip updating data/sqlite.db
   --dry-run               Print commands without executing them
@@ -126,6 +130,7 @@ function parseArgs(): Options {
 		noLocalSymlink: false,
 		outDir: ".cache/cloudflare-db",
 		reset: false,
+		yes: false,
 		sqlOnly: false,
 	};
 	let targetKind: ImportTarget["kind"] = "local";
@@ -164,6 +169,10 @@ function parseArgs(): Options {
 			}
 			case "--reset": {
 				options.reset = true;
+				break;
+			}
+			case "--yes": {
+				options.yes = true;
 				break;
 			}
 			case "--sql-only": {
@@ -472,11 +481,7 @@ function runProcess(command: string, args: string[], outputPath?: string) {
 	return Effect.acquireUseRelease(
 		Effect.sync(() => {
 			const child = spawn(command, args, {
-				stdio: [
-					command === "wrangler" ? "inherit" : "ignore",
-					outputPath ? "pipe" : "inherit",
-					"inherit",
-				],
+				stdio: ["ignore", outputPath ? "pipe" : "inherit", "inherit"],
 			});
 			const closed = new Promise<Error | undefined>((resolveClose) => {
 				let processError: Error | undefined;
@@ -580,12 +585,33 @@ const importSql = Effect.fnUntraced(function* (sqlPath: string, options: Options
 			? database.id
 			: options.database;
 	if (options.target.kind === "remote") {
-		const args = ["d1", "execute", target, "--remote", "--file", sqlPath];
-		console.log(`$ wrangler ${args.join(" ")}`);
-		if (!options.dryRun) {
-			yield* runProcess("wrangler", args);
+		console.log(`D1 bulk import: ${sqlPath} -> ${target}`);
+		if (options.dryRun) {
+			return;
 		}
-		return;
+		return yield* Effect.promise(async (signal) => {
+			const { resolveCfAuth, prompt } = await import("./cf-auth.ts");
+			const { accountId, token } = await resolveCfAuth(signal);
+			if (!options.yes) {
+				if (!process.stdin.isTTY) {
+					throw new Error("Pass --yes to confirm a non-interactive remote import.");
+				}
+				const answer = await prompt(
+					`Replace remote ${options.database} in account ${accountId}? Queries pause during import. [y/N] `,
+					signal,
+				);
+				if (!/^y(?:es)?$/i.test(answer)) {
+					throw new Error("Remote import cancelled.");
+				}
+			}
+			const sql = await readFile(sqlPath, { signal });
+			await importSnapshot(sql, {
+				accountId,
+				databaseId: target,
+				token,
+				signal,
+			});
+		});
 	}
 
 	// Apply only this dump as one batch. A fresh name allows repeated resets

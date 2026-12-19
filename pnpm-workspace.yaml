@@ -13,7 +13,6 @@ minimumReleaseAgeExclude:
   - react-router@8.5.1
   - "@cloudflare/vitest-plugin@1.6.0 || 1.8.4"
   - miniflare@5.20261104.0-beta || 5.20261117.0-beta
-  - wrangler@4.158.0 || 4.164.0
   - "@cloudflare/vite-plugin@1.70.0"
   - "@cloudflare/workerd-darwin-64@1.20261117.1"
   - "@cloudflare/workerd-darwin-arm64@1.20261117.1"
