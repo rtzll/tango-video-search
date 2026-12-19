@@ -16,17 +16,17 @@
 	"type": "module",
 	"sideEffects": false,
 	"scripts": {
-		"build": "vp build",
+		"build": "cf build",
 		"build:analyze": "vp build --mode analyze",
 		"db:update": "node scripts/update-cloudflare-db.ts",
-		"deploy": "vp build && wrangler deploy",
-		"dev": "vp dev",
-		"preview": "vp build && wrangler dev --local --config build/server/wrangler.json --persist-to .wrangler/state",
+		"deploy": "cf deploy",
+		"dev": "cf dev",
+		"preview": "cf build && vp preview",
 		"lint": "vp lint -c .oxlintrc.json .",
 		"lint:fix": "vp lint -c .oxlintrc.json --fix .",
 		"format": "vp fmt -c .oxfmtrc.json --write .",
 		"format:check": "vp fmt -c .oxfmtrc.json --check .",
-		"check": "vp run format:check && vp run lint && vp test run && tsc && knip && vp build",
+		"check": "vp run format:check && vp run lint && vp test run && tsc && knip && cf build",
 		"typecheck": "tsc",
 		"knip": "knip",
 		"test": "vp test run",
@@ -41,10 +41,11 @@
 	},
 	"devDependencies": {
 		"@antithesishq/bombadil": "0.8.1",
-		"@cloudflare/vite-plugin": "^1.72.2",
+		"@cloudflare/vite-plugin": "2.2.0",
 		"@cloudflare/vitest-plugin": "^1.11.3",
 		"@cloudflare/workers-types": "^5.20261210.1",
 		"@types/node": "^24.19.5",
+		"cf": "1.2.0",
 		"knip": "^6.55.0",
 		"rollup-plugin-visualizer": "7.3.0",
 		"tailwindcss": "^4.3.5",
@@ -63,9 +64,14 @@
 	},
 	"packageManager": "pnpm@12.11.2",
 	"knip": {
+		"ignoreDependencies": [
+			"wrangler"
+		],
 		"entry": [
 			"app/tailwind.css",
-			"tests/bombadil/specification.ts"
+			"cloudflare.config.ts",
+			"tests/bombadil/specification.ts",
+			"workers/app.ts"
 		]
 	}
 }

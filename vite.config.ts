@@ -21,10 +21,6 @@ export default defineConfig(async ({ mode }) => {
 	}
 
 	return {
-		plugins: [cloudflare({ viteEnvironment: { name: "ssr" } }), tailwindcss()],
-		environments: {
-			client: { build: { outDir: "build/client" } },
-			ssr: { build: { outDir: "build/server" } },
-		},
+		plugins: [cloudflare(), tailwindcss()],
 	};
 });

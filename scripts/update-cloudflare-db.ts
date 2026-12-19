@@ -5,6 +5,7 @@
 import { execFile, spawn } from "node:child_process";
 import {
 	appendFileSync,
+	copyFileSync,
 	createWriteStream,
 	lstatSync,
 	mkdirSync,
@@ -16,15 +17,16 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
 
 import { Effect } from "effect";
 
+import { database } from "../cloudflare.config.ts";
 import { parseNamedRows } from "./sqlite-json.ts";
 
-const DEFAULT_DATABASE = process.env.CLOUDFLARE_D1_DATABASE ?? "tango-video-search";
+const DEFAULT_DATABASE = process.env.CLOUDFLARE_D1_DATABASE ?? database.name;
 const DEFAULT_PAGE_SIZE = 18;
 const execFileAsync = promisify(execFile);
 const DATA_FILE_PATTERN = /^sqlite-(?<date>\d{4}-\d{2}-\d{2})\.db$/;
@@ -93,12 +95,12 @@ Usage:
   vp run db:update [options]
 
 Options:
-  --database <name>       D1 database name (default: CLOUDFLARE_D1_DATABASE or tango-video-search)
+  --database <name|id>    Configured D1 name or ID (default: CLOUDFLARE_D1_DATABASE or ${database.name})
   --data-dir <path>       Local data directory to scan (default: data)
   --out-dir <path>        Directory for generated SQL files (default: .cache/cloudflare-db)
   --remote                Import into remote D1 instead of local D1
   --local                 Import into local D1 (default)
-  --persist-to <path>     Local D1 persistence directory (default: .wrangler/state)
+  --persist-to <path>     Local D1 persistence directory (default: .cloudflare/state)
   --reset                 Drop known tables inside the generated import before loading data
   --sql-only              Only write the SQL dump; do not import it
   --no-local-symlink      Skip updating data/sqlite.db
@@ -127,7 +129,7 @@ function parseArgs(): Options {
 		sqlOnly: false,
 	};
 	let targetKind: ImportTarget["kind"] = "local";
-	let persistTo = ".wrangler/state";
+	let persistTo = ".cloudflare/state";
 
 	for (let index = 0; index < args.length; index++) {
 		const arg = args[index];
@@ -470,7 +472,11 @@ function runProcess(command: string, args: string[], outputPath?: string) {
 	return Effect.acquireUseRelease(
 		Effect.sync(() => {
 			const child = spawn(command, args, {
-				stdio: outputPath ? ["ignore", "pipe", "inherit"] : "inherit",
+				stdio: [
+					command === "wrangler" ? "inherit" : "ignore",
+					outputPath ? "pipe" : "inherit",
+					"inherit",
+				],
 			});
 			const closed = new Promise<Error | undefined>((resolveClose) => {
 				let processError: Error | undefined;
@@ -569,17 +575,45 @@ INSERT OR REPLACE INTO app_metadata (key, value) VALUES
 });
 
 const importSql = Effect.fnUntraced(function* (sqlPath: string, options: Options) {
-	const target = options.target.kind === "remote" ? "--remote" : "--local";
-	const wranglerBaseArgs = ["d1", "execute", options.database, target];
-	if (options.target.kind === "local") {
-		wranglerBaseArgs.push("--persist-to", options.target.persistTo);
+	const target =
+		options.database === "DB" || options.database === database.name
+			? database.id
+			: options.database;
+	if (options.target.kind === "remote") {
+		const args = ["d1", "execute", target, "--remote", "--file", sqlPath];
+		console.log(`$ wrangler ${args.join(" ")}`);
+		if (!options.dryRun) {
+			yield* runProcess("wrangler", args);
+		}
+		return;
 	}
 
-	const args = [...wranglerBaseArgs, "--file", sqlPath];
-	const pretty = args.map((arg) => (/\s/.test(arg) ? JSON.stringify(arg) : arg)).join(" ");
-	console.log(`$ wrangler ${pretty}`);
+	// Apply only this dump as one batch. A fresh name allows repeated resets
+	// of the same snapshot without replaying older files from the cache.
+	const directory = options.dryRun
+		? join(dirname(sqlPath), "<temporary-directory>")
+		: yield* temporaryDirectory(dirname(sqlPath), ".snapshot-");
 	if (!options.dryRun) {
-		yield* runProcess("wrangler", args);
+		copyFileSync(sqlPath, join(directory, `${Date.now()}_${basename(sqlPath)}`));
+	}
+	const args = [
+		"d1",
+		"migrations",
+		"apply",
+		target,
+		"--local",
+		"--persist-to",
+		options.target.persistTo,
+		"--dir",
+		directory,
+		"--table",
+		"snapshot_imports",
+	];
+
+	const pretty = args.map((arg) => (/\s/.test(arg) ? JSON.stringify(arg) : arg)).join(" ");
+	console.log(`$ cf ${pretty}`);
+	if (!options.dryRun) {
+		yield* runProcess("cf", args);
 	}
 });
 
