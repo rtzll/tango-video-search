@@ -5,8 +5,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { Effect, Schema } from "effect";
-import { createBuilder } from "vite";
-import { unstable_dev } from "wrangler";
+import { createBuilder, preview } from "vite";
 
 import { runBombadil } from "./bombadil.ts";
 
@@ -53,20 +52,16 @@ function options() {
 	};
 }
 
-const preview = Effect.acquireRelease(
+// Keep the origin stable across recordings and replays.
+const port = 18_787;
+const previewServer = Effect.acquireRelease(
 	Effect.promise(() =>
-		unstable_dev("build/server/index.js", {
-			config: "build/server/wrangler.json",
-			local: true,
-			ip: "127.0.0.1",
-			// Keep the origin stable across recordings and replays.
-			port: 18_787,
-			persistTo: ".wrangler/state",
+		preview({
+			preview: { host: "127.0.0.1", port, strictPort: true },
 			logLevel: "error",
-			experimental: { forceLocal: true, disableDevRegistry: true, watch: false },
 		}),
 	),
-	(worker) => Effect.promise(() => worker.stop()),
+	(server) => Effect.promise(() => server.close()),
 );
 
 const main = Effect.gen(function* () {
@@ -75,8 +70,8 @@ const main = Effect.gen(function* () {
 		const builder = await createBuilder({});
 		await builder.buildApp();
 	});
-	const worker = yield* preview;
-	const origin = `http://127.0.0.1:${worker.port}/`;
+	yield* previewServer;
+	const origin = `http://127.0.0.1:${port}/`;
 	yield* Effect.promise(async () => {
 		const response = await fetch(new URL("api/search", origin), {
 			signal: AbortSignal.timeout(10_000),
