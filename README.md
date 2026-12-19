@@ -27,7 +27,7 @@ looking for.
 - **Database**: [Cloudflare D1](https://developers.cloudflare.com/d1/) with
   [Drizzle ORM](https://orm.drizzle.team/)
 - **Runtime**: [Cloudflare Workers](https://developers.cloudflare.com/workers/)
-- **Tooling**: [Vite+](https://viteplus.dev/) through the `vp` CLI
+- **Tooling**: [Vite+](https://viteplus.dev/) and the [Cloudflare CLI](https://developers.cloudflare.com/cf/) (`cf`)
 
 ## Development
 
@@ -52,7 +52,7 @@ Run the Vite development server:
 vp run dev
 ```
 
-Run the built Worker locally through Wrangler:
+Preview the built Worker locally with the Cloudflare Vite plugin:
 
 ```sh
 vp run preview
@@ -125,8 +125,28 @@ Useful commands:
 ```sh
 vp run db:update --sql-only
 vp run db:update --local --reset
-vp run db:update --remote
 ```
+
+The local update loads one snapshot with `cf d1 migrations apply --local`.
+It records each run in `snapshot_imports` so you can reload the same snapshot.
+Development, preview, and browser tests share `.cloudflare/state`.
+
+For remote updates, sign in once with the Cloudflare CLI, then run the import.
+
+```sh
+vp exec cf auth login
+vp run db:update --remote --reset
+```
+
+The [D1 bulk import](https://developers.cloudflare.com/api/d1/methods/import/)
+uses your active `cf` profile and asks you to choose an account if necessary.
+It replaces the catalog and temporarily blocks queries. Use `--dry-run` to
+check the target without signing in. Add `--verbose` to any `db:update`
+command to see file paths, commands, and import progress.
+
+For unattended imports, pass `--yes` and set `CLOUDFLARE_ACCOUNT_ID` and
+`CLOUDFLARE_API_TOKEN` in your CI secret store. The token needs D1 Write
+permission for the target account.
 
 ### Updating dependencies
 
@@ -140,11 +160,12 @@ vp run check
 
 ## Deployment
 
-Cloudflare deployment is handled by Cloudflare Workers Builds after the GitHub
-repository is connected in Cloudflare:
+The Worker and its bindings are defined in `cloudflare.config.ts`. After
+connecting the repository, configure [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+with an empty build command. Both commands below build the project.
 
-- Pushes to `main` deploy production.
-- Non-production branch builds upload Cloudflare preview versions.
+- Set the production deploy command for `main` to `npx cf deploy`.
+- Set the Worker Previews command for other branches to `npx cf previews deploy`.
 - GitHub Actions runs repository checks on PRs and pushes to `main`.
 - Node.js 24 is pinned with `.node-version` for Cloudflare Builds.
 
