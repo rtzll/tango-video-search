@@ -215,7 +215,20 @@ export const SearchPage = Html.component({
 			HtmlHead.meta({ property: "og:description", content: description }),
 			HtmlHead.link({ rel: "canonical", href: canonicalSearchHref(route, filters, page) }),
 		];
-		if (firstVideo) {
+		if (!summary && page === 1) {
+			const image = `${canonicalOrigin}/social.jpg`;
+			const alt =
+				"Tango Video Search. I want to see Clarisa Aragón and Jonathan Saavedra dance to Osvaldo Pugliese. The couple performs Gallo Ciego.";
+			entries.push(
+				HtmlHead.meta({ property: "og:image", content: image }),
+				HtmlHead.meta({ property: "og:image:width", content: "1200" }),
+				HtmlHead.meta({ property: "og:image:height", content: "630" }),
+				HtmlHead.meta({ property: "og:image:alt", content: alt }),
+				HtmlHead.meta({ name: "twitter:card", content: "summary_large_image" }),
+				HtmlHead.meta({ name: "twitter:image", content: image }),
+				HtmlHead.meta({ name: "twitter:image:alt", content: alt }),
+			);
+		} else if (firstVideo) {
 			entries.push(
 				HtmlHead.meta({
 					property: "og:image",

@@ -11,6 +11,11 @@ friction.
 metadata. That means faster, more accurate retrieval of the performances you're
 looking for.
 
+The homepage link preview uses a crop of the thumbnail for
+[Clarisa Aragón and Jonathan Saavedra dancing to Osvaldo Pugliese’s “Gallo Ciego”](https://www.youtube.com/watch?v=ClmiUh-r9H4)
+at Ganas de Tango in Bucharest, June 2025. Videography by Modus Vivendi.
+The source image belongs to its respective rights holders.
+
 ## Features
 
 - Filter videos by dancer combinations and orchestras
