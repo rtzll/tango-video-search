@@ -4,12 +4,12 @@ import { defineConfig, type PluginOption } from "vite-plus";
 
 export default defineConfig(async ({ mode }) => {
 	if (mode === "analyze") {
-		const { visualizer } = await import("rollup-plugin-visualizer");
+		const analyzer = await import("rollup-plugin-visualizer");
 		return {
 			build: { outDir: "build/analyze/client", sourcemap: "hidden" },
 			plugins: [
 				tailwindcss(),
-				visualizer({
+				analyzer.visualizer({
 					filename: "build/analyze/client-bundle.html",
 					gzipSize: true,
 					sourcemap: true,

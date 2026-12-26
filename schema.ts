@@ -119,9 +119,7 @@ export const dancersToCurations = sqliteTable(
 			.notNull()
 			.references(() => dancers.id, { onDelete: "cascade" }),
 	},
-	(table) => ({
-		pk: primaryKey({ columns: [table.curationId, table.dancerId] }),
-	}),
+	(table) => [primaryKey({ columns: [table.curationId, table.dancerId] })],
 );
 
 export const singersToCurations = sqliteTable(
@@ -134,9 +132,7 @@ export const singersToCurations = sqliteTable(
 			.notNull()
 			.references(() => singers.id, { onDelete: "cascade" }),
 	},
-	(table) => ({
-		pk: primaryKey({ columns: [table.curationId, table.singerId] }),
-	}),
+	(table) => [primaryKey({ columns: [table.curationId, table.singerId] })],
 );
 
 export const curationsRelations = relations(curations, ({ many, one }) => ({

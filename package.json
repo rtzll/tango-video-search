@@ -8,9 +8,9 @@
 	},
 	"workspaces": {
 		"catalog": {
-			"vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
-			"vitest": "5.1.0",
-			"vite-plus": "1.7.0"
+			"vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+			"vitest": "5.1.2",
+			"vite-plus": "1.12.0"
 		}
 	},
 	"type": "module",
@@ -37,17 +37,17 @@
 	"dependencies": {
 		"@tailwindcss/vite": "^4.3.5",
 		"drizzle-orm": "^0.45.4",
-		"effect": "4.2.1"
+		"effect": "4.2.2"
 	},
 	"devDependencies": {
 		"@antithesishq/bombadil": "0.9.0",
-		"@cloudflare/vite-plugin": "2.2.2",
+		"@cloudflare/vite-plugin": "2.2.3",
 		"@cloudflare/vitest-plugin": "^1.13.2",
 		"@cloudflare/workers-auth": "0.20.4",
-		"@cloudflare/workers-types": "^5.20261217.1",
+		"@cloudflare/workers-types": "^5.20261223.1",
 		"@types/node": "^24.19.5",
-		"cf": "1.2.0",
-		"knip": "^6.57.0",
+		"cf": "1.4.0",
+		"knip": "^6.58.0",
 		"rollup-plugin-visualizer": "7.3.0",
 		"tailwindcss": "^4.3.5",
 		"typescript": "^7.1.2",
@@ -62,13 +62,11 @@
 	"engines": {
 		"node": ">=24.11.0"
 	},
-	"packageManager": "pnpm@12.30.1",
+	"packageManager": "pnpm@12.31.0",
 	"knip": {
 		"entry": [
 			"app/tailwind.css",
-			"cloudflare.config.ts",
-			"tests/bombadil/specification.ts",
-			"workers/app.ts"
+			"tests/bombadil/specification.ts"
 		]
 	}
 }
