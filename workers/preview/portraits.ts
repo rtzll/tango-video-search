@@ -1,7 +1,7 @@
 import type { PreviewFilters } from "../../app/preview";
 import ariadna from "./7HfsMwIQKbE.jpg?inline";
 import clarisa from "./idl8ggxu9qs.jpg?inline";
-import agustina from "./L2hi6Odx_DI.jpg?inline";
+import steps from "./L2hi6Odx_DI.jpg?inline";
 import stephanie from "./l_6uv1-y4Fw.jpg?inline";
 import vanesa from "./n1BxbeTL6NE.jpg?inline";
 import lorena from "./OKw0VH-CxiY.jpg?inline";
@@ -9,6 +9,12 @@ import paula from "./OucrHYWhHqE.jpg?inline";
 import roxana from "./v69mtaucCAo.jpg?inline";
 import noelia from "./WwRlL689PCk.jpg?inline";
 import juana from "./xcKGgM_eeOQ.jpg?inline";
+
+export const footwork = {
+	image: steps,
+	video: "L2hi6Odx_DI",
+	author: "Alejandro Rumolino",
+} as const;
 
 // Use catalog spellings. Source links, frame times and licenses are in the README.
 export const portraits = [
@@ -28,12 +34,6 @@ export const portraits = [
 		dancers: ["Ariadna Naveira", "Fernando Sanchez"],
 		image: ariadna,
 		video: "7HfsMwIQKbE",
-		author: "Alejandro Rumolino",
-	},
-	{
-		dancers: ["Agustina Piaggio", "Carlitos Espinoza"],
-		image: agustina,
-		video: "L2hi6Odx_DI",
 		author: "Alejandro Rumolino",
 	},
 	{

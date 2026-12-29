@@ -7,8 +7,7 @@ import { type PreviewFilters, previewRows } from "../../app/preview";
 import mark from "../../public/favicon.svg?raw";
 import regular from "./inter-450.ttf?inline";
 import bold from "./inter-600.ttf?inline";
-import { portraitFor } from "./portraits";
-import vinyl from "./vinyl.jpg?inline";
+import { footwork, portraitFor } from "./portraits";
 import widths from "./widths.json";
 
 const font = {
@@ -68,23 +67,23 @@ let ready: Promise<void> | undefined;
 export async function renderPreview(filters: PreviewFilters) {
 	ready ??= initWasm(wasm);
 	await ready;
-	const portrait = portraitFor(filters);
-	const credit = portrait ? `${portrait.author} / CC BY` : "";
+	const artwork = portraitFor(filters) ?? footwork;
+	const credit = `${artwork.author} / CC BY`;
 	const svg = [
 		'<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">',
-		`<image width="1200" height="630" xlink:href="${portrait?.image ?? vinyl}"/>`,
+		`<image width="1200" height="630" xlink:href="${artwork.image}"/>`,
 		`<image x="60" y="67" width="56" height="56" xlink:href="data:image/svg+xml;base64,${logo}"/>`,
 		text("Tango Video Search", 130, 107, 33, 600, "#faf9fa"),
 		text("I want to see", 60, 245, 54, 450, "#faf9fa"),
 		...previewRows(filters).map(([prefix, label], i) => row(i, prefix, label)),
-		credit ? text(credit, 1168 - width(credit, 450) * 18, 599, 18, 450, "#d5c6cc") : "",
+		text(credit, 1168 - width(credit, 450) * 18, 599, 18, 450, "#d5c6cc"),
 		"</svg>",
 	].join("");
 	const renderer = new Resvg(svg, { font });
 	try {
 		const image = renderer.render();
 		try {
-			return { png: image.asPng(), portrait };
+			return { png: image.asPng(), artwork };
 		} finally {
 			image.free();
 		}

@@ -60,7 +60,7 @@ export async function servePreview(request: Request, db: D1Database, ctx: Execut
 	url.search = params.toString();
 	const key = new Request(url);
 	// Change the namespace when replacing artwork so old crops can't survive a deploy.
-	const cache = await caches.open("search-previews-2026-12-29c");
+	const cache = await caches.open("search-previews-2026-12-29d");
 	const cached = await cache.match(key);
 	if (cached) {
 		return request.method === "HEAD" ? new Response(null, cached) : cached;
@@ -69,21 +69,16 @@ export async function servePreview(request: Request, db: D1Database, ctx: Execut
 	if (!filters) {
 		return new Response(null, { status: 404 });
 	}
-	const { png, portrait } = await renderPreview(filters);
+	const { png, artwork } = await renderPreview(filters);
 	const headers = new Headers({
 		"Content-Type": "image/png",
 		"Cache-Control": "public, max-age=86400",
+		Link: [
+			`<https://www.youtube.com/watch?v=${artwork.video}>; rel="via"`,
+			'<https://creativecommons.org/licenses/by/4.0/>; rel="license"',
+			'<https://github.com/rtzll/tango-video-search#image-credits>; rel="describedby"',
+		].join(", "),
 	});
-	if (portrait) {
-		headers.set(
-			"Link",
-			[
-				`<https://www.youtube.com/watch?v=${portrait.video}>; rel="via"`,
-				'<https://creativecommons.org/licenses/by/4.0/>; rel="license"',
-				'<https://github.com/rtzll/tango-video-search#image-credits>; rel="describedby"',
-			].join(", "),
-		);
-	}
 	const response = new Response(new Uint8Array(png), { headers });
 	ctx.waitUntil(cache.put(key, response.clone()));
 	return request.method === "HEAD" ? new Response(null, response) : response;

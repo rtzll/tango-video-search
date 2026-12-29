@@ -178,16 +178,21 @@ describe("search previews", () => {
 		expect(head.body).toBeNull();
 	});
 
-	it.each(["dancer2=Bob", "dancer1=Carol&dancer2=Alice", "orchestra=Orchestra+Two"])(
-		"uses the record for %s",
-		async (params) => {
-			const response = await worker.fetch(`https://example.com/preview.png?${params}`);
-			expect(response.status).toBe(200);
-			expect(response.headers.get("Content-Type")).toBe("image/png");
-			expect(response.headers.get("Link")).toBeNull();
-			await response.body?.cancel();
-		},
-	);
+	it.each([
+		"dancer1=Alice",
+		"dancer2=Bob",
+		"dancer1=Carol&dancer2=Alice",
+		"orchestra=Orchestra+Two",
+	])("credits the footwork still for %s", async (params) => {
+		const response = await worker.fetch(`https://example.com/preview.png?${params}`);
+		expect(response.status).toBe(200);
+		expect(response.headers.get("Content-Type")).toBe("image/png");
+		expect(response.headers.get("Link")).toContain('watch?v=L2hi6Odx_DI>; rel="via"');
+		expect(response.headers.get("Link")).toContain(
+			'creativecommons.org/licenses/by/4.0/>; rel="license"',
+		);
+		await response.body?.cancel();
+	});
 
 	it.each([
 		["", 400],

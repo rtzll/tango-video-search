@@ -27,8 +27,10 @@ The [preview](https://tvs.christianrotzoll.com/preview.png?dancer1=Juana+Sepulve
 keeps the dancer order and orchestra from the link. The portrait represents the
 couple and may come from a different performance. Changing the music or swapping
 the dancers keeps the portrait. Searches for a single dancer, an orchestra alone
-or a couple without a portrait show a record. Links with only secondary filters
-or pagination keep the first result’s thumbnail when available.
+or a couple without a portrait show a [close-up of Agustina Piaggio and Carlitos
+Espinoza’s footwork](https://tvs.christianrotzoll.com/preview.png?orchestra=Carlos+Di+Sarli).
+Links with only secondary filters or pagination keep the first result’s thumbnail
+when available.
 
 The initial HTML points Open Graph and Twitter to the same image. On a request
 for `/preview.png`, the Worker checks the cache, looks up the names in D1 and
