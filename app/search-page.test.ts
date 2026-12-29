@@ -325,11 +325,15 @@ describe("SearchPage and App interactions", () => {
 	it("renders dynamic title, description, OpenGraph, and canonical link from active filters", async () => {
 		const home = await renderSearchHead("/");
 		expect(home.head).toContain("<title data-eui>Tango Video Search</title>");
-		const image = "https://tvs.christianrotzoll.com/social.jpg";
+		const image = "https://tvs.christianrotzoll.com/preview.png";
 		expect(home.head).toContain(`property="og:image" content="${image}"`);
 		expect(home.head).toContain(`name="twitter:image" content="${image}"`);
 		expect(home.head).toContain('name="twitter:card" content="summary_large_image"');
-		expect(home.head).toContain("Gallo Ciego");
+		const alt =
+			"Tango Video Search. I want to see any dancer and any dancer dance to any orchestra. Close-up of two tango dancers’ feet.";
+		expect(home.head).toContain(`property="og:image:alt" content="${alt}"`);
+		expect(home.head).toContain(`name="twitter:image:alt" content="${alt}"`);
+		expect(home.head).not.toContain("social.jpg");
 		expect(home.head).not.toContain("i.ytimg.com");
 		expect(home.head).toContain('rel="canonical" href="https://tvs.christianrotzoll.com/"');
 
@@ -341,7 +345,7 @@ describe("SearchPage and App interactions", () => {
 		);
 		expect(dancer.head).toContain("Agustina Piaggio and any dancer dance to any orchestra.");
 		expect(dancer.head).not.toContain("i.ytimg.com");
-		expect(dancer.head).not.toContain(image);
+		expect(dancer.head).not.toContain(`content="${image}"`);
 
 		const filtered = await renderSearchHead(
 			"/?dancer1=Agustina+Piaggio&orchestra=Juan+D%27Arienzo&channel=ch-1&page=2&utm_source=x",
@@ -389,11 +393,17 @@ describe("SearchPage and App interactions", () => {
 		const { head } = await renderSearchHead("/?page=999");
 		expect(head).toContain("<title data-eui>Page 2 — Tango Video Search</title>");
 		expect(head).toContain('property="og:title" content="Page 2 — Tango Video Search"');
-		expect(head).toContain("https://i.ytimg.com/vi/video-2/hqdefault.jpg");
+		expect(head).toContain(
+			'property="og:image" content="https://tvs.christianrotzoll.com/preview.png"',
+		);
+		expect(head).not.toContain("i.ytimg.com");
 		expect(head).toContain('rel="canonical" href="https://tvs.christianrotzoll.com/?page=2"');
 
 		const single = await renderSearchHead("/?year=2024&page=999", 1);
 		expect(single.head).toContain("<title data-eui>2024 — Tango Video Search</title>");
+		expect(single.head).toContain(
+			'name="twitter:image" content="https://tvs.christianrotzoll.com/preview.png"',
+		);
 		expect(single.head).toContain(
 			'rel="canonical" href="https://tvs.christianrotzoll.com/?year=2024"',
 		);

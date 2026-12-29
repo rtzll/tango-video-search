@@ -58,7 +58,7 @@ export const portraits = [
 		dancers: ["Fausto Carpino", "Stephanie Fesneau"],
 		image: stephanie,
 		video: "l_6uv1-y4Fw",
-		author: "Tango en Video",
+		author: "Tango en Video / Johnny D. Flower",
 	},
 	{
 		dancers: ["Roxana Suarez", "Sebastian Achaval"],

@@ -213,7 +213,12 @@ export function handleRequest(request: Request, assets: Fetcher) {
 
 export default {
 	fetch(request: Request, env: AppEnv, ctx: ExecutionContext) {
-		if (new URL(request.url).pathname === previewPath) {
+		const url = new URL(request.url);
+		// Previously shared homepage links may still point to the old static image.
+		if (url.pathname === "/social.jpg" && (request.method === "GET" || request.method === "HEAD")) {
+			return Response.redirect(new URL(previewPath, url), 301);
+		}
+		if (url.pathname === previewPath) {
 			return import("./preview/serve").then(({ servePreview }) =>
 				servePreview(request, env.DB, ctx),
 			);

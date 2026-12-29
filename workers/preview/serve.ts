@@ -1,4 +1,4 @@
-import { previewFields } from "../../app/preview";
+import { imageCreditsUrl, previewFields } from "../../app/preview";
 import { normalizeName } from "../../app/utils/normalize";
 import { renderPreview } from "./render";
 
@@ -15,10 +15,19 @@ function normalizedParams(input: URLSearchParams) {
 		}
 	}
 	// Reject duplicate and unsupported fields before touching D1 or the cache.
-	return params.size > 0 && params.size === input.size ? params : undefined;
+	return params.size === input.size ? params : undefined;
 }
 
 async function catalogFilters(db: D1Database, params: URLSearchParams) {
+	const filters: Record<(typeof previewFields)[number], string | null> = {
+		dancer1: null,
+		dancer2: null,
+		orchestra: null,
+	};
+	// The shared footwork card has no names to look up.
+	if (!params.size) {
+		return filters;
+	}
 	// Even a zero-result combination can be shared. Validate each name independently.
 	const keys = previewFields.filter((key) => params.has(key));
 	const matches = await db.batch<{ name: string }>(
@@ -32,11 +41,6 @@ async function catalogFilters(db: D1Database, params: URLSearchParams) {
 				.bind(params.get(key)),
 		),
 	);
-	const filters: Record<(typeof keys)[number], string | null> = {
-		dancer1: null,
-		dancer2: null,
-		orchestra: null,
-	};
 	for (const [i, key] of keys.entries()) {
 		const name = matches[i].results[0]?.name;
 		if (!name) {
@@ -60,7 +64,7 @@ export async function servePreview(request: Request, db: D1Database, ctx: Execut
 	url.search = params.toString();
 	const key = new Request(url);
 	// Change the namespace when replacing artwork so old crops can't survive a deploy.
-	const cache = await caches.open("search-previews-2026-12-29d");
+	const cache = await caches.open("search-previews-2026-12-29e");
 	const cached = await cache.match(key);
 	if (cached) {
 		return request.method === "HEAD" ? new Response(null, cached) : cached;
@@ -76,7 +80,7 @@ export async function servePreview(request: Request, db: D1Database, ctx: Execut
 		Link: [
 			`<https://www.youtube.com/watch?v=${artwork.video}>; rel="via"`,
 			'<https://creativecommons.org/licenses/by/4.0/>; rel="license"',
-			'<https://github.com/rtzll/tango-video-search#image-credits>; rel="describedby"',
+			`<${imageCreditsUrl}>; rel="describedby"`,
 		].join(", "),
 	});
 	const response = new Response(new Uint8Array(png), { headers });

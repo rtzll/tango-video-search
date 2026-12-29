@@ -123,6 +123,46 @@ beforeEach(async () => {
 });
 
 describe("search previews", () => {
+	it.each(["GET", "HEAD"])(
+		"redirects the old homepage artwork to the default card on %s",
+		async (method) => {
+			const response = await worker.fetch("https://example.com/social.jpg?v=1", {
+				method,
+				redirect: "manual",
+			});
+			expect(response.status).toBe(301);
+			expect(response.headers.get("Location")).toBe("https://example.com/preview.png");
+		},
+	);
+
+	it("serves the credited homepage preview without a catalog lookup", async () => {
+		const page = await worker.fetch("https://example.com/");
+		const html = await page.text();
+		expect(html).toContain(
+			'property="og:image" content="https://tvs.christianrotzoll.com/preview.png"',
+		);
+		await executeStatements("DROP TABLE dancers; DROP TABLE orchestras;");
+		const image = await worker.fetch("https://example.com/preview.png");
+		expect(image.status).toBe(200);
+		expect(image.headers.get("Link")).toContain('watch?v=L2hi6Odx_DI>; rel="via"');
+		expect(image.headers.get("Link")).toContain(
+			'creativecommons.org/licenses/by/4.0/>; rel="license"',
+		);
+		await image.body?.cancel();
+	});
+
+	it("links the search page and its preview to the same image credits", async () => {
+		const credits = "https://github.com/rtzll/tango-video-search#image-credits";
+		const page = await worker.fetch("https://example.com/?dancer1=Alice");
+		const html = await page.text();
+		expect(html).toContain(`href="${credits}"`);
+		expect(html).toContain("Image credits");
+		const card = await worker.fetch("https://example.com/preview.png?dancer1=Alice", {
+			method: "HEAD",
+		});
+		expect(card.headers.get("Link")).toContain(`<${credits}>; rel="describedby"`);
+	});
+
 	it("keeps every portrait with its couple in either order, regardless of orchestra", () => {
 		expect(portraits.length).toBeGreaterThan(0);
 		expect(new Set(portraits.map((portrait) => portrait.image)).size).toBe(portraits.length);
@@ -194,8 +234,18 @@ describe("search previews", () => {
 		await response.body?.cancel();
 	});
 
+	it("shows the shared card when secondary filters have no results", async () => {
+		const page = await worker.fetch("https://example.com/?song=Song+Two&year=2024");
+		const html = await page.text();
+		expect(html).toContain("No performances match these filters.");
+		const image = "https://tvs.christianrotzoll.com/preview.png";
+		expect(html).toContain(`property="og:image" content="${image}"`);
+		expect(html).toContain(`name="twitter:image" content="${image}"`);
+		expect(html).toContain("I want to see any dancer and any dancer dance to any orchestra.");
+	});
+
 	it.each([
-		["", 400],
+		["dancer1=", 400],
 		["dancer1=Alice&dancer1=Bob", 400],
 		["dancer1=Alice&other=Bob", 400],
 		[`orchestra=${"a".repeat(101)}`, 400],

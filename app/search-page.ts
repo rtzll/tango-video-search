@@ -7,7 +7,7 @@ import { Icon } from "./components/icons";
 import { ResultsNavigation } from "./components/results-navigation";
 import { SearchControls } from "./components/search-controls";
 import { type ThumbnailPriority, VideoCard } from "./components/video-card";
-import { searchPreview } from "./preview";
+import { imageCreditsUrl, searchPreview } from "./preview";
 import {
 	AppRoute,
 	SearchRoute,
@@ -77,16 +77,22 @@ const renderVideoCard = (
 
 const renderFooter = (h: Html.H<PageMessage>, formattedLastUpdate: string) =>
 	h.div.class("mt-auto pt-4").children(
-		h.div.class("flex items-baseline justify-between flex-wrap").children(
-			h.span.class("text-muted text-xs").children(`Data refreshed: ${formattedLastUpdate}`),
-			h.a
-				.attrs({
-					href: "https://github.com/rtzll/tango-video-search",
-					target: "_blank",
-					rel: "noopener noreferrer",
-				})
-				.class("text-muted inline-flex items-center gap-1 text-xs hover:underline")
-				.children("Source code", Icon(h, "GitHubLogo", 12)),
+		h.div.class("text-muted flex flex-wrap items-baseline justify-between gap-2 text-xs").children(
+			h.span(`Data refreshed: ${formattedLastUpdate}`),
+			h.div.class("flex flex-wrap items-center gap-4").children(
+				h.a
+					.attrs({ href: imageCreditsUrl, target: "_blank", rel: "noopener noreferrer" })
+					.class("hover:underline")
+					.children("Image credits"),
+				h.a
+					.attrs({
+						href: "https://github.com/rtzll/tango-video-search",
+						target: "_blank",
+						rel: "noopener noreferrer",
+					})
+					.class("inline-flex items-center gap-1 hover:underline")
+					.children("Source code", Icon(h, "GitHubLogo", 12)),
+			),
 		),
 	);
 
@@ -209,7 +215,8 @@ export const SearchPage = Html.component({
 					: `Browse ${results.totalVideos.toLocaleString("en-US")} tango ${results.totalVideos === 1 ? "performance" : "performances"} for ${summary}.`
 			: defaultDescription;
 		const canonical = canonicalSearchHref(route, filters, page);
-		const entries = [
+		const { image, alt } = searchPreview(canonicalOrigin, filters);
+		return [
 			Head.title(title),
 			HtmlHead.meta({ name: "description", content: description }),
 			HtmlHead.meta({ property: "og:type", content: "website" }),
@@ -217,35 +224,14 @@ export const SearchPage = Html.component({
 			HtmlHead.meta({ property: "og:description", content: description }),
 			HtmlHead.meta({ property: "og:url", content: canonical }),
 			HtmlHead.link({ rel: "canonical", href: canonical }),
+			HtmlHead.meta({ property: "og:image", content: image }),
+			HtmlHead.meta({ property: "og:image:width", content: "1200" }),
+			HtmlHead.meta({ property: "og:image:height", content: "630" }),
+			HtmlHead.meta({ property: "og:image:alt", content: alt }),
+			HtmlHead.meta({ name: "twitter:card", content: "summary_large_image" }),
+			HtmlHead.meta({ name: "twitter:image", content: image }),
+			HtmlHead.meta({ name: "twitter:image:alt", content: alt }),
 		];
-		const preview =
-			!summary && page === 1
-				? {
-						image: `${canonicalOrigin}/social.jpg`,
-						alt: "Tango Video Search. I want to see Clarisa Aragón and Jonathan Saavedra dance to Osvaldo Pugliese. The couple performs Gallo Ciego.",
-					}
-				: searchPreview(canonicalOrigin, filters);
-		if (preview) {
-			const { image, alt } = preview;
-			entries.push(
-				HtmlHead.meta({ property: "og:image", content: image }),
-				HtmlHead.meta({ property: "og:image:width", content: "1200" }),
-				HtmlHead.meta({ property: "og:image:height", content: "630" }),
-				HtmlHead.meta({ property: "og:image:alt", content: alt }),
-				HtmlHead.meta({ name: "twitter:card", content: "summary_large_image" }),
-				HtmlHead.meta({ name: "twitter:image", content: image }),
-				HtmlHead.meta({ name: "twitter:image:alt", content: alt }),
-			);
-		} else if (firstVideo) {
-			// A page, song, or event alone has no visible selection on the card.
-			const image = `https://i.ytimg.com/vi/${firstVideo.id}/hqdefault.jpg`;
-			entries.push(
-				HtmlHead.meta({ property: "og:image", content: image }),
-				HtmlHead.meta({ name: "twitter:card", content: "summary_large_image" }),
-				HtmlHead.meta({ name: "twitter:image", content: image }),
-			);
-		}
-		return entries;
 	},
 	view: (h) => {
 		const { route, additionalSearch } = h.props;

@@ -1,6 +1,7 @@
 import type { SearchFilters } from "./search";
 
 export const previewPath = "/preview.png";
+export const imageCreditsUrl = "https://github.com/rtzll/tango-video-search#image-credits";
 export const previewFields = ["dancer1", "dancer2", "orchestra"] as const;
 export type PreviewFilters = Pick<SearchFilters, (typeof previewFields)[number]>;
 
@@ -20,11 +21,9 @@ export function searchPreview(origin: string, filters: PreviewFilters) {
 			url.searchParams.set(key, value);
 		}
 	}
-	if (!url.search) {
-		return undefined;
-	}
 	const sentence = previewRows(filters)
 		.map(([prefix, value]) => prefix + value)
 		.join(" ");
-	return { image: url.href, alt: `Tango Video Search. I want to see ${sentence}.` };
+	const alt = `Tango Video Search. I want to see ${sentence}.`;
+	return { image: url.href, alt: url.search ? alt : `${alt} Close-up of two tango dancers’ feet.` };
 }
