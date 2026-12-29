@@ -7,6 +7,7 @@ import { Icon } from "./components/icons";
 import { ResultsNavigation } from "./components/results-navigation";
 import { SearchControls } from "./components/search-controls";
 import { type ThumbnailPriority, VideoCard } from "./components/video-card";
+import { searchPreview } from "./preview";
 import {
 	AppRoute,
 	SearchRoute,
@@ -207,18 +208,25 @@ export const SearchPage = Html.component({
 					? `No tango performances matching ${summary}.`
 					: `Browse ${results.totalVideos.toLocaleString("en-US")} tango ${results.totalVideos === 1 ? "performance" : "performances"} for ${summary}.`
 			: defaultDescription;
+		const canonical = canonicalSearchHref(route, filters, page);
 		const entries = [
 			Head.title(title),
 			HtmlHead.meta({ name: "description", content: description }),
 			HtmlHead.meta({ property: "og:type", content: "website" }),
 			HtmlHead.meta({ property: "og:title", content: title }),
 			HtmlHead.meta({ property: "og:description", content: description }),
-			HtmlHead.link({ rel: "canonical", href: canonicalSearchHref(route, filters, page) }),
+			HtmlHead.meta({ property: "og:url", content: canonical }),
+			HtmlHead.link({ rel: "canonical", href: canonical }),
 		];
-		if (!summary && page === 1) {
-			const image = `${canonicalOrigin}/social.jpg`;
-			const alt =
-				"Tango Video Search. I want to see Clarisa Aragón and Jonathan Saavedra dance to Osvaldo Pugliese. The couple performs Gallo Ciego.";
+		const preview =
+			!summary && page === 1
+				? {
+						image: `${canonicalOrigin}/social.jpg`,
+						alt: "Tango Video Search. I want to see Clarisa Aragón and Jonathan Saavedra dance to Osvaldo Pugliese. The couple performs Gallo Ciego.",
+					}
+				: searchPreview(canonicalOrigin, filters);
+		if (preview) {
+			const { image, alt } = preview;
 			entries.push(
 				HtmlHead.meta({ property: "og:image", content: image }),
 				HtmlHead.meta({ property: "og:image:width", content: "1200" }),
@@ -229,12 +237,12 @@ export const SearchPage = Html.component({
 				HtmlHead.meta({ name: "twitter:image:alt", content: alt }),
 			);
 		} else if (firstVideo) {
+			// A page, song, or event alone has no visible selection on the card.
+			const image = `https://i.ytimg.com/vi/${firstVideo.id}/hqdefault.jpg`;
 			entries.push(
-				HtmlHead.meta({
-					property: "og:image",
-					content: `https://i.ytimg.com/vi/${firstVideo.id}/hqdefault.jpg`,
-				}),
+				HtmlHead.meta({ property: "og:image", content: image }),
 				HtmlHead.meta({ name: "twitter:card", content: "summary_large_image" }),
+				HtmlHead.meta({ name: "twitter:image", content: image }),
 			);
 		}
 		return entries;

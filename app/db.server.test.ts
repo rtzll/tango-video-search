@@ -1,6 +1,9 @@
+import { Buffer } from "node:buffer";
+
 import { env, exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
+import { portraitFor, portraits } from "../workers/preview/portraits";
 import { createDatabase, loadSearchFacets, loadSearchResults } from "./db.server";
 
 const database = (env as unknown as { DB: D1Database }).DB;
@@ -117,6 +120,94 @@ beforeEach(async () => {
 		INSERT INTO dancers_to_curations VALUES (1, 1), (1, 2), (2, 1), (2, 3), (3, 2), (3, 3);
 		INSERT INTO singers_to_curations VALUES (1, 1), (3, 2);
 	`);
+});
+
+describe("search previews", () => {
+	it("keeps every portrait with its couple in either order, regardless of orchestra", () => {
+		expect(portraits.length).toBeGreaterThan(0);
+		expect(new Set(portraits.map((portrait) => portrait.image)).size).toBe(portraits.length);
+		for (const portrait of portraits) {
+			const [dancer1, dancer2] = portrait.dancers;
+			expect(portraitFor({ dancer1, dancer2, orchestra: null })).toBe(portrait);
+			expect(portraitFor({ dancer1: dancer2, dancer2: dancer1, orchestra: "Aníbal Troilo" })).toBe(
+				portrait,
+			);
+			expect(portraitFor({ dancer1, dancer2: null, orchestra: null })).toBeUndefined();
+			expect(portraitFor({ dancer1, dancer2: dancer1, orchestra: null })).toBeUndefined();
+		}
+	});
+
+	it("renders a catalog-backed PNG for a zero-result search and preserves the text order", async () => {
+		await executeStatements(`
+			INSERT INTO dancers VALUES (4, 'Juana Sepulveda', 'juana sepulveda'), (5, 'Chicho Frumboli', 'chicho frumboli');
+		`);
+		const query = "dancer1=Juana+Sepulveda&dancer2=Chicho+Frumboli";
+		const url = "https://example.com/preview.png?";
+		const page = await worker.fetch(`https://example.com/?${query}`);
+		const html = await page.text();
+		expect(html).toContain("No performances match these filters.");
+		expect(html).toContain(
+			'property="og:image" content="https://tvs.christianrotzoll.com/preview.png?dancer1=Juana+Sepulveda&amp;dancer2=Chicho+Frumboli"',
+		);
+		const card = await worker.fetch(url + query);
+		expect(card.status).toBe(200);
+		expect(card.headers.get("Content-Type")).toBe("image/png");
+		expect(card.headers.get("Cache-Control")).toContain("max-age=86400");
+		expect(card.headers.get("Link")).toContain("xcKGgM_eeOQ");
+		const bytes = await card.arrayBuffer();
+		const png = new DataView(bytes);
+		expect(new Uint8Array(bytes, 0, 8)).toEqual(new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]));
+		expect([png.getUint32(16), png.getUint32(20)]).toEqual([1200, 630]);
+		const alternate = await worker.fetch(
+			`${url}dancer2=chicho+frumboli&dancer1=Juana+Sep%C3%BAlveda`,
+		);
+		const original = Buffer.from(bytes);
+		expect(original.equals(new Uint8Array(await alternate.arrayBuffer()))).toBe(true);
+		const reversed = await worker.fetch(`${url}dancer2=Juana+Sepulveda&dancer1=Chicho+Frumboli`);
+		expect(reversed.headers.get("Link")).toBe(card.headers.get("Link"));
+		expect(original.equals(new Uint8Array(await reversed.arrayBuffer()))).toBe(false);
+		const music = await worker.fetch(`${url}${query}&orchestra=Orchestra+One`);
+		expect(music.headers.get("Link")).toBe(card.headers.get("Link"));
+		expect(original.equals(new Uint8Array(await music.arrayBuffer()))).toBe(false);
+		// Once cached, even a normalized HEAD request can be served without D1.
+		await executeStatements("DROP TABLE dancers;");
+		const head = await worker.fetch(`${url}dancer2=Chicho+Frumboli&dancer1=juana+sepulveda`, {
+			method: "HEAD",
+		});
+		expect(head.status).toBe(200);
+		expect(head.body).toBeNull();
+	});
+
+	it.each(["dancer2=Bob", "dancer1=Carol&dancer2=Alice", "orchestra=Orchestra+Two"])(
+		"uses the record for %s",
+		async (params) => {
+			const response = await worker.fetch(`https://example.com/preview.png?${params}`);
+			expect(response.status).toBe(200);
+			expect(response.headers.get("Content-Type")).toBe("image/png");
+			expect(response.headers.get("Link")).toBeNull();
+			await response.body?.cancel();
+		},
+	);
+
+	it.each([
+		["", 400],
+		["dancer1=Alice&dancer1=Bob", 400],
+		["dancer1=Alice&other=Bob", 400],
+		[`orchestra=${"a".repeat(101)}`, 400],
+		["dancer1=unknown", 404],
+		["orchestra=Alice", 404],
+	] as const)("rejects an invalid image request: %s", async (params, status) => {
+		const response = await worker.fetch(`https://example.com/preview.png?${params}`);
+		expect(response.status).toBe(status);
+	});
+
+	it("allows only GET and HEAD for previews", async () => {
+		const response = await worker.fetch("https://example.com/preview.png?dancer1=Bob", {
+			method: "POST",
+		});
+		expect(response.status).toBe(405);
+		expect(response.headers.get("Allow")).toBe("GET, HEAD");
+	});
 });
 
 it("renders search results and hydrates a filter-options failure", async () => {

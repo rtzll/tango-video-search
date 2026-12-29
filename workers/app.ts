@@ -2,6 +2,7 @@ import { Cause, Effect, Equal, Exit, Layer, Option, Tracer } from "effect";
 import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 
+import { previewPath } from "../app/preview";
 import { App, appPropsFor } from "../app/root";
 import { AppRoute } from "../app/routes";
 import { parseSearchParams } from "../app/search";
@@ -212,6 +213,11 @@ export function handleRequest(request: Request, assets: Fetcher) {
 
 export default {
 	fetch(request: Request, env: AppEnv, ctx: ExecutionContext) {
+		if (new URL(request.url).pathname === previewPath) {
+			return import("./preview/serve").then(({ servePreview }) =>
+				servePreview(request, env.DB, ctx),
+			);
+		}
 		const { tracing } = ctx;
 		const requestTracing = tracing?.getActiveSpan()?.isTraced ? tracing : undefined;
 		const services = requestTracing

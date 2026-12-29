@@ -11,11 +11,6 @@ friction.
 metadata. That means faster, more accurate retrieval of the performances you're
 looking for.
 
-The homepage link preview uses a crop of the thumbnail for
-[Clarisa Aragón and Jonathan Saavedra dancing to Osvaldo Pugliese’s “Gallo Ciego”](https://www.youtube.com/watch?v=ClmiUh-r9H4)
-at Ganas de Tango in Bucharest, June 2025. Videography by Modus Vivendi.
-The source image belongs to its respective rights holders.
-
 ## Features
 
 - Filter videos by dancer combinations and orchestras
@@ -23,6 +18,55 @@ The source image belongs to its respective rights holders.
 - Responsive video grid layout
 - Quick filtering through video cards
 - Video metadata display
+- Share a search with the dancers and orchestra on its link preview
+
+## Search link previews
+
+Try [Juana Sepúlveda and Chicho Frúmboli dancing to Juan D’Arienzo](https://tvs.christianrotzoll.com/?dancer1=Juana+Sepulveda&dancer2=Chicho+Frumboli&orchestra=Juan+D%27Arienzo).
+The [preview](https://tvs.christianrotzoll.com/preview.png?dancer1=Juana+Sepulveda&dancer2=Chicho+Frumboli&orchestra=Juan+D%27Arienzo)
+keeps the dancer order and orchestra from the link. The portrait represents the
+couple and may come from a different performance. Changing the music or swapping
+the dancers keeps the portrait. Searches for a single dancer, an orchestra alone
+or a couple without a portrait show a record. Links with only secondary filters
+or pagination keep the first result’s thumbnail when available.
+
+The initial HTML points Open Graph and Twitter to the same image. On a request
+for `/preview.png`, the Worker checks the cache, looks up the names in D1 and
+renders a 1200 × 630 PNG with Resvg. It caches the result for a day. The
+[renderer, fonts and stills](workers/preview/) stay in the Worker. Rendering
+requires no requests to YouTube.
+
+### Image credits
+
+The following links open the source videos near the selected frames. The
+uploaders marked them [Creative Commons Attribution (CC BY)](https://creativecommons.org/licenses/by/4.0/)
+on YouTube. Each frame was cropped, adjusted for contrast, tinted pink and
+faded into a dark background. Some distracting background details were darkened
+or retouched. The generated images add the search text, logo and credit.
+
+| Dancers                               | Source and frame                                                                                               | Video by                                       |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Juana Sepúlveda & Chicho Frúmboli     | [El Garrón, 10th anniversary](https://www.youtube.com/watch?v=xcKGgM_eeOQ&t=111s) · 1:51.17                    | Alejandro Rumolino                             |
+| Clarisa Aragón & Jonathan Saavedra    | [Music Interpretation. Textures in the Music](https://www.youtube.com/watch?v=idl8ggxu9qs&t=35s) · 0:35.24     | Dancershape                                    |
+| Ariadna Naveira & Fernando Sánchez    | [Catania Tango Festival 2023](https://www.youtube.com/watch?v=7HfsMwIQKbE&t=94s) · 1:34.05                     | Alejandro Rumolino                             |
+| Carlitos Espinoza & Noelia Hurtado    | [El Cachivache Quinteto – Punk Tango](https://www.youtube.com/watch?v=WwRlL689PCk&t=143s) · 2:23.74            | Diego Tomasevic for El Cachivache Quinteto     |
+| Vanesa Villalba & Facundo Piñero      | [A mis viejos, Catania Tango Festival](https://www.youtube.com/watch?v=n1BxbeTL6NE&t=115s) · 1:55.82           | Alejandro Rumolino                             |
+| Lorena Tarantino & Gianpiero Galdi    | [Caras de Tango 2023](https://www.youtube.com/watch?v=OKw0VH-CxiY&t=138s) · 2:18.54                            | Alejandro Rumolino                             |
+| Fausto Carpino & Stéphanie Fesneau    | [Il Fortino, Turin](https://www.youtube.com/watch?v=l_6uv1-y4Fw&t=121s) · 2:01.99                              | Tango en Video / Johnny D. Flower              |
+| Roxana Suárez & Sebastián Achával     | [Bailemos Tango Festival 2021](https://www.youtube.com/watch?v=v69mtaucCAo&t=132s) · 2:12.75                   | SergLit                                        |
+| Paula Tejeda & Lucas Carrizo          | [Club Milonga](https://www.youtube.com/watch?v=OucrHYWhHqE&t=190s) · 3:10.69                                   | ZeGhostbear                                    |
+| Virginia Gómez & Christian Márquez    | [Los Totis – Después, Dubai Tango Festival](https://www.youtube.com/watch?v=mifXobJphx8&t=107s) · 1:47.50      | Alejandro Rumolino                             |
+| Juan Martín Carrara & Stefania Colina | [Yuyo Brujo Tango Shoes – New Styles Coming Soon](https://www.youtube.com/watch?v=Cy15FRo1i30&t=12s) · 0:12.21 | Magdalena Smolarska Photography and Yuyo Brujo |
+| Yanina Quiñones & Neri Piliu          | [Catania Tango Festival 2023](https://www.youtube.com/watch?v=HWQH3mhRlGk&t=83s) · 1:23.61                     | Alejandro Rumolino                             |
+
+The homepage link preview uses a crop of the thumbnail for
+[Clarisa Aragón and Jonathan Saavedra dancing to Osvaldo Pugliese’s “Gallo Ciego”](https://www.youtube.com/watch?v=ClmiUh-r9H4)
+at Ganas de Tango in Bucharest, June 2025. Videography by Modus Vivendi.
+The source image belongs to its respective rights holders.
+
+The Worker uses two subsets of [Inter](https://github.com/rsms/inter),
+licensed under the [SIL Open Font License 1.1](workers/preview/OFL.txt).
+When adding new characters, update both subsets and `widths.json` together.
 
 ## Tech Stack
 

@@ -336,7 +336,11 @@ describe("SearchPage and App interactions", () => {
 		const campaign = await renderSearchHead("/?utm_source=x");
 		expect(campaign.head).toContain(`property="og:image" content="${image}"`);
 		const dancer = await renderSearchHead("/?dancer1=Agustina+Piaggio");
-		expect(dancer.head).toContain("https://i.ytimg.com/vi/video-1/hqdefault.jpg");
+		expect(dancer.head).toContain(
+			"https://tvs.christianrotzoll.com/preview.png?dancer1=Agustina+Piaggio",
+		);
+		expect(dancer.head).toContain("Agustina Piaggio and any dancer dance to any orchestra.");
+		expect(dancer.head).not.toContain("i.ytimg.com");
 		expect(dancer.head).not.toContain(image);
 
 		const filtered = await renderSearchHead(
@@ -348,9 +352,12 @@ describe("SearchPage and App interactions", () => {
 		expect(filtered.head).toContain(
 			'name="description" content="Browse 20 tango performances for Agustina Piaggio · Juan D\'Arienzo · Tango Channel."',
 		);
-		expect(filtered.head).toContain(
-			'property="og:image" content="https://i.ytimg.com/vi/video-2/hqdefault.jpg"',
-		);
+		const preview =
+			"https://tvs.christianrotzoll.com/preview.png?dancer1=Agustina+Piaggio&amp;orchestra=Juan+D%27Arienzo";
+		expect(filtered.head).toContain(`property="og:image" content="${preview}"`);
+		expect(filtered.head).toContain(`name="twitter:image" content="${preview}"`);
+		expect(filtered.head).toContain('property="og:image:width" content="1200"');
+		expect(filtered.head).toContain('property="og:image:height" content="630"');
 		const canonicalHref = filtered.head.match(/rel="canonical" href="(?<href>[^"]+)"/)?.groups
 			?.href;
 		const canonical = new URL(canonicalHref?.replaceAll("&amp;", "&") ?? "");
@@ -363,6 +370,19 @@ describe("SearchPage and App interactions", () => {
 			page: "2",
 		});
 		expect(filtered.head).not.toContain("utm_source");
+	});
+
+	it("keeps dancer billing order and music in both preview descriptions", async () => {
+		const { head } = await renderSearchHead(
+			"/?dancer2=Agustina+Piaggio&dancer1=Carlitos+Espinoza&orchestra=An%C3%ADbal+Troilo",
+		);
+		const alt =
+			"Tango Video Search. I want to see Carlitos Espinoza and Agustina Piaggio dance to Aníbal Troilo.";
+		expect(head).toContain(`property="og:image:alt" content="${alt}"`);
+		expect(head).toContain(`name="twitter:image:alt" content="${alt}"`);
+		expect(head).toContain(
+			"preview.png?dancer1=Carlitos+Espinoza&amp;dancer2=Agustina+Piaggio&amp;orchestra=An%C3%ADbal+Troilo",
+		);
 	});
 
 	it("uses the actual last page for the title, OpenGraph and canonical link", async () => {
@@ -473,7 +493,9 @@ describe("SearchPage and App interactions", () => {
 		expect(rendered.head).toContain(`<title data-eui>${client.head.title}</title>`);
 		for (const meta of client.head.meta) {
 			const keyAttr = meta.name ? `name="${meta.name}"` : `property="${meta.property}"`;
-			expect(rendered.head).toContain(`${keyAttr} content="${meta.content}"`);
+			expect(rendered.head).toContain(
+				`${keyAttr} content="${meta.content.replaceAll("&", "&amp;")}"`,
+			);
 		}
 		const canonical = client.head.links.find((link) => link.attributes.rel === "canonical");
 		expect(canonical).toBeDefined();
