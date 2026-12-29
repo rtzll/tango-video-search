@@ -60,7 +60,7 @@ export async function servePreview(request: Request, db: D1Database, ctx: Execut
 	url.search = params.toString();
 	const key = new Request(url);
 	// Change the namespace when replacing artwork so old crops can't survive a deploy.
-	const cache = await caches.open("search-previews-2026-12-29");
+	const cache = await caches.open("search-previews-2026-12-29b");
 	const cached = await cache.match(key);
 	if (cached) {
 		return request.method === "HEAD" ? new Response(null, cached) : cached;
