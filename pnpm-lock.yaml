@@ -208,8 +208,8 @@ importers:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261223.1)
       effect:
-        specifier: 4.2.2
-        version: 4.2.2
+        specifier: 4.2.3
+        version: 4.2.3
     devDependencies:
       '@antithesishq/bombadil':
         specifier: 0.9.0
@@ -1893,8 +1893,8 @@ packages:
       sqlite3:
         optional: true
 
-  effect@4.2.2:
-    resolution: {integrity: sha512-iYBilUlMJY+NaRfUTB9XmljxG4Dm/q7NDTo6CP5qocYvB91+3XzcFtJnVxKHqU09HZ509TxPtQegXad6Uqnrpg==}
+  effect@4.2.3:
+    resolution: {integrity: sha512-2PnV/2Esh4NoB315HaDO9XCQDoSOkIXjfcUXbdLfM+or8GG0qfKZD34Kk15t10nbotUvYfj1dbz2RgvWFs/XiA==}
 
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
@@ -3462,7 +3462,7 @@ snapshots:
     optionalDependencies:
       '@cloudflare/workers-types': 5.20261223.1
 
-  effect@4.2.2: {}
+  effect@4.2.3: {}
 
   emoji-regex@10.6.0: {}
 
