@@ -1,7 +1,6 @@
-import { Effect, Layer } from "effect";
-import { Html } from "effect/ui/html";
+import { Effect } from "effect";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
-import { Locator, TestHost, type TestHost as TestHostTypes } from "effect/ui/testing";
+import { Locator, TestHost } from "effect/ui/testing";
 import { describe, expect, it } from "vite-plus/test";
 
 import { AdvancedFilters } from "./advanced-filters";
@@ -49,26 +48,8 @@ const dancerPicker = {
 	value: null,
 };
 
-function makeSpyHtmlHost(focused: string[]) {
-	return Layer.succeed(Html.Host, {
-		blur: () => undefined,
-		focus: (node) => {
-			const element = node as unknown as TestHostTypes.TestElement;
-			focused.push(element.attrs["aria-label"] ?? element.tag);
-		},
-		measure: () => ({ bottom: 0, height: 0, left: 0, right: 0, top: 0, width: 0, x: 0, y: 0 }),
-		requestSubmit: () => false,
-		scrollIntoView: () => undefined,
-		select: () => undefined,
-		showPicker: () => false,
-	});
-}
-
 describe("Filter picker components", () => {
 	it("lazy-loads ComboboxPopup, filters accent-insensitively, and emits Picked", async () => {
-		const focused: string[] = [];
-		const layers = Layer.mergeAll(TestHost.layer(), makeSpyHtmlHost(focused));
-
 		await Effect.runPromise(
 			Effect.gen(function* () {
 				const play = yield* HtmlPlay.make(Combobox, {
@@ -82,8 +63,7 @@ describe("Filter picker components", () => {
 				const trigger = HtmlLocator.role("combobox", { name: "Select orchestra" });
 				yield* play.expect(trigger).toHaveAttribute("aria-expanded", "false");
 
-				Locator.fire(play.root.get(trigger), "pointerenter", { pointerType: "mouse" });
-				yield* TestHost.settle;
+				yield* play.fire(trigger, "pointerenter", { pointerType: "mouse" });
 
 				yield* play.click(trigger);
 				const searchInput = HtmlLocator.role("combobox", { name: "Search orchestra" });
@@ -95,7 +75,7 @@ describe("Filter picker components", () => {
 
 				yield* play.click(HtmlLocator.role("option", { name: /Juan D'Arienzo/ }));
 				expect(play.root.emitted).toEqual([{ _tag: "Picked", value: "Juan D'Arienzo" }]);
-			}).pipe(Effect.scoped, Effect.provide(layers)),
+			}).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
 		);
 	});
 
@@ -161,7 +141,7 @@ describe("Filter picker components", () => {
 				yield* play.type(input, "darienzo");
 				yield* play.keydown(input, "Enter");
 				expect(play.root.emitted).toEqual([{ _tag: "Picked", value: "Juan D'Arienzo" }]);
-			}).pipe(Effect.scoped, Effect.provide([TestHost.layer(), makeSpyHtmlHost([])])),
+			}).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
 		);
 	});
 
@@ -180,14 +160,11 @@ describe("Filter picker components", () => {
 				yield* play.type(input, "");
 				yield* play.click(HtmlLocator.role("option", { name: "any dancer" }));
 				expect(play.root.emitted).toEqual([{ _tag: "Picked", value: null }]);
-			}).pipe(Effect.scoped, Effect.provide([TestHost.layer(), makeSpyHtmlHost([])])),
+			}).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
 		);
 	});
 
 	it("lazy-loads AdvancedFiltersPopover, switches tabs, and emits Changed", async () => {
-		const focused: string[] = [];
-		const layers = Layer.mergeAll(TestHost.layer(), makeSpyHtmlHost(focused));
-
 		await Effect.runPromise(
 			Effect.gen(function* () {
 				const play = yield* HtmlPlay.make(AdvancedFilters, {
@@ -204,7 +181,7 @@ describe("Filter picker components", () => {
 				yield* play.click(HtmlLocator.role("option", { name: /2024/ }));
 
 				expect(play.root.emitted).toEqual([{ _tag: "Changed", key: "year", value: "2024" }]);
-			}).pipe(Effect.scoped, Effect.provide(layers)),
+			}).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
 		);
 	});
 
@@ -231,14 +208,11 @@ describe("Filter picker components", () => {
 				expect(play.root.all(HtmlLocator.role("option"))).toHaveLength(1);
 				yield* play.keydown(input, "Enter");
 				expect(play.root.emitted).toEqual([{ _tag: "Changed", key: "channel", value: "ch-2" }]);
-			}).pipe(Effect.scoped, Effect.provide([TestHost.layer(), makeSpyHtmlHost([])])),
+			}).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
 		);
 	});
 
 	it("restores focus to neighbor chip and then to the add trigger on keyboard removal", async () => {
-		const focused: string[] = [];
-		const layers = Layer.mergeAll(TestHost.layer(), makeSpyHtmlHost(focused));
-
 		await Effect.runPromise(
 			Effect.gen(function* () {
 				const play = yield* HtmlPlay.make(AdvancedFilters, {
@@ -246,30 +220,22 @@ describe("Filter picker components", () => {
 					options: sampleOptions,
 				});
 
-				// Keyboard click has pointerType "" and should focus the neighbor condition's remove button.
-				const removeSong = play.root.get(
-					HtmlLocator.role("button", { name: "Remove song condition" }),
-				);
-				Locator.fire(removeSong, "click", { pointerType: "" });
-				yield* TestHost.settle;
-
+				const removeSong = HtmlLocator.role("button", { name: "Remove song condition" });
+				const removeYear = HtmlLocator.role("button", { name: "Remove year condition" });
+				yield* play.focus(removeSong);
+				yield* play.fire(removeSong, "click", { pointerType: "" });
 				expect(play.root.emitted).toEqual([{ _tag: "Changed", key: "song", value: null }]);
-				expect(focused).toEqual(["Remove year condition"]);
 
-				// Update props to reflect song removed, then remove the last condition via keyboard.
 				play.root.setProps({
 					filters: { ...emptyFilters, year: "2024" },
 					options: sampleOptions,
 				});
-				yield* TestHost.settle;
-				const removeYear = play.root.get(
-					HtmlLocator.role("button", { name: "Remove year condition" }),
-				);
-				Locator.fire(removeYear, "click", { pointerType: "" });
-				yield* TestHost.settle;
-
-				expect(focused).toEqual(["Remove year condition", "And: add another performance detail"]);
-			}).pipe(Effect.scoped, Effect.provide(layers)),
+				yield* play.expect(removeYear).toBeFocused();
+				yield* play.fire(removeYear, "click", { pointerType: "" });
+				yield* play
+					.expect(HtmlLocator.role("button", { name: "And: add another performance detail" }))
+					.toBeFocused();
+			}).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
 		);
 	});
 
@@ -279,8 +245,6 @@ describe("Filter picker components", () => {
 			label: `Dancer ${index + 1}`,
 			value: `Dancer ${index + 1}`,
 		}));
-		const focused: string[] = [];
-		const layers = Layer.mergeAll(TestHost.layer(), makeSpyHtmlHost(focused));
 
 		await Effect.runPromise(
 			Effect.gen(function* () {
@@ -299,7 +263,7 @@ describe("Filter picker components", () => {
 				yield* play.expect(HtmlLocator.role("option", { name: /Dancer 120/ })).toExist();
 				yield* play.keydown(searchInput, "Enter");
 				expect(play.root.emitted).toEqual([{ _tag: "Picked", value: "Dancer 120" }]);
-			}).pipe(Effect.scoped, Effect.provide(layers)),
+			}).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
 		);
 	});
 });

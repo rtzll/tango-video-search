@@ -1,6 +1,6 @@
 import { Deferred, Effect, Layer } from "effect";
 import { Router } from "effect/ui";
-import { Html, type HtmlHead, HtmlServer } from "effect/ui/html";
+import { type HtmlHead, HtmlServer } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -8,16 +8,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { App, appProps, appPropsFor } from "./root";
 import { AppRoute } from "./routes";
 import { SearchFacetsQuery, SearchQueryError, SearchResultsQuery } from "./search-page-data";
-
-const noopHtmlHost = Layer.succeed(Html.Host, {
-	blur: () => undefined,
-	focus: () => undefined,
-	measure: () => ({ bottom: 0, height: 0, left: 0, right: 0, top: 0, width: 0, x: 0, y: 0 }),
-	requestSubmit: () => false,
-	scrollIntoView: () => undefined,
-	select: () => undefined,
-	showPicker: () => false,
-});
 
 const sampleFacets = {
 	formattedLastUpdate: "November 27, 2026",
@@ -84,7 +74,6 @@ describe("SearchPage and App interactions", () => {
 
 		const layers = Layer.mergeAll(
 			TestHost.layer(),
-			noopHtmlHost,
 			Router.memory({ routes: AppRoute, url: "/" }),
 			SearchResultsQuery.toLayer(fetchResults),
 			SearchFacetsQuery.toLayer(fetchFacets),
@@ -131,7 +120,6 @@ describe("SearchPage and App interactions", () => {
 			};
 			const layers = Layer.mergeAll(
 				TestHost.layer(),
-				noopHtmlHost,
 				Router.memory({ routes: AppRoute, url: "/" }),
 				SearchResultsQuery.toLayer(({ page }) => Effect.succeed(makePageResults(page))),
 				SearchFacetsQuery.toLayer(({ filters }) =>
@@ -157,8 +145,9 @@ describe("SearchPage and App interactions", () => {
 						name: dancer ? "Search dancer" : "Search song",
 					});
 					const query = dancer ? "carl" : "yumba";
+					yield* play.focus(input);
 					yield* play.type(input, query);
-					yield* play.keydown(input, "Enter");
+					yield* play.press("Enter");
 					yield* play.expectIgnored();
 					Locator.fire(play.root.get(input), "keyup", {
 						key: "Enter",
@@ -166,6 +155,7 @@ describe("SearchPage and App interactions", () => {
 						pressedElsewhere: false,
 					});
 					yield* play.expect(input).toHaveValue(query);
+					yield* play.expect(input).toBeFocused();
 					yield* Deferred.succeed(pending, undefined);
 					yield* TestHost.settle;
 					yield* play.expect(Locator.text("Loading options…")).toBeAbsent();
@@ -173,7 +163,7 @@ describe("SearchPage and App interactions", () => {
 						.expect(HtmlLocator.role("option", { name: dancer ? /Carlitos/ : /La Yumba/ }))
 						.toExist();
 					expect(play.root.all(HtmlLocator.role("option"))).toHaveLength(1);
-					yield* play.keydown(input, "Enter");
+					yield* play.press("Enter");
 					const router = yield* Router.Router;
 					const params = new URL(router.location().url, "https://test.invalid").searchParams;
 					expect(params.get(dancer ? "dancer2" : "song")).toBe(
@@ -188,7 +178,6 @@ describe("SearchPage and App interactions", () => {
 		const pending = Deferred.makeUnsafe<void>();
 		const layers = Layer.mergeAll(
 			TestHost.layer(),
-			noopHtmlHost,
 			Router.memory({ routes: AppRoute, url: "/" }),
 			SearchResultsQuery.toLayer(({ filters }) =>
 				filters.dancer1
@@ -231,7 +220,6 @@ describe("SearchPage and App interactions", () => {
 
 		const layers = Layer.mergeAll(
 			TestHost.layer(),
-			noopHtmlHost,
 			Router.memory({ routes: AppRoute, url: "/" }),
 			SearchResultsQuery.toLayer(fetchResults),
 			SearchFacetsQuery.toLayer(fetchFacets),
@@ -262,7 +250,6 @@ describe("SearchPage and App interactions", () => {
 	it("updates undeclared query parameters in pagination links after client navigation", async () => {
 		const layers = Layer.mergeAll(
 			TestHost.layer(),
-			noopHtmlHost,
 			Router.memory({ routes: AppRoute, url: "/missing" }),
 			SearchResultsQuery.toLayer(({ page }) => Effect.succeed(makePageResults(page))),
 			SearchFacetsQuery.toLayer(() => Effect.succeed(sampleFacets)),
@@ -294,7 +281,6 @@ describe("SearchPage and App interactions", () => {
 		}));
 		const layers = Layer.mergeAll(
 			TestHost.layer(),
-			noopHtmlHost,
 			Router.memory({ routes: AppRoute, url: "/" }),
 			SearchResultsQuery.toLayer(() =>
 				Effect.succeed({ initialVideos: videos, page: 1, totalPages: 1, totalVideos: 4 }),
@@ -432,7 +418,6 @@ describe("SearchPage and App interactions", () => {
 
 		const layers = Layer.mergeAll(
 			TestHost.layer(),
-			noopHtmlHost,
 			Router.memory({ routes: AppRoute, url: "/" }),
 			SearchResultsQuery.toLayer(fetchResults),
 			SearchFacetsQuery.toLayer(fetchFacets),
@@ -492,12 +477,7 @@ describe("SearchPage and App interactions", () => {
 			}).pipe(
 				Effect.scoped,
 				Effect.provide(
-					Layer.mergeAll(
-						TestHost.layer(),
-						noopHtmlHost,
-						Router.memory({ routes: AppRoute, url }),
-						queryLayers,
-					),
+					Layer.mergeAll(TestHost.layer(), Router.memory({ routes: AppRoute, url }), queryLayers),
 				),
 			),
 		);
