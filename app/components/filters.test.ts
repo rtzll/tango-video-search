@@ -41,6 +41,14 @@ const sampleOptions = {
 	],
 };
 
+const dancerPicker = {
+	ariaLabel: "Select first dancer",
+	options: sampleOptions.dancer1,
+	placeholder: "any dancer",
+	searchLabel: "dancer",
+	value: null,
+};
+
 function makeSpyHtmlHost(focused: string[]) {
 	return Layer.succeed(Html.Host, {
 		blur: () => undefined,
@@ -91,6 +99,53 @@ describe("Filter picker components", () => {
 		);
 	});
 
+	it("keeps the picker open when Enter is released in the newly focused search field", async () => {
+		await Effect.runPromise(
+			Effect.gen(function* () {
+				const play = yield* HtmlPlay.make(Combobox, dancerPicker);
+				const trigger = HtmlLocator.role("combobox", { name: "Select first dancer" });
+				const input = HtmlLocator.role("combobox", { name: "Search dancer" });
+
+				yield* play.focus(trigger);
+				yield* play.press("Enter");
+				yield* play.expectIgnored();
+				// Simulate the browser's keyboard click and autofocus before releasing Enter.
+				yield* play.fire(trigger, "click", { pointerType: "" });
+				yield* play.expect(input).toHaveAttribute("autofocus");
+				yield* play.focus(input);
+				Locator.fire(play.root.get(input), "keyup", {
+					key: "Enter",
+					composing: false,
+					pressedElsewhere: true,
+				});
+
+				yield* play.expect(trigger).toHaveAttribute("aria-expanded", "true");
+				yield* play.expect(input).toBeFocused();
+				expect(play.root.emitted).toEqual([]);
+			}).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+		);
+	});
+
+	it("picks the remaining match when updated options remove the highlighted dancer", async () => {
+		await Effect.runPromise(
+			Effect.gen(function* () {
+				const play = yield* HtmlPlay.make(Combobox, dancerPicker);
+				const input = HtmlLocator.role("combobox", { name: "Search dancer" });
+				yield* play.click(HtmlLocator.role("combobox", { name: "Select first dancer" }));
+				yield* play.focus(input);
+				yield* play.type(input, "a");
+				yield* play.press("ArrowDown");
+				yield* play
+					.expect(HtmlLocator.role("option", { name: /Carlitos/ }))
+					.toHaveAttribute("data-highlighted");
+
+				play.root.setProps({ ...dancerPicker, options: sampleOptions.dancer1.slice(0, 1) });
+				yield* play.press("Enter");
+				expect(play.root.emitted).toEqual([{ _tag: "Picked", value: "Agustina Piaggio" }]);
+			}).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+		);
+	});
+
 	it("picks the matching orchestra with Enter even when replacing an existing filter", async () => {
 		await Effect.runPromise(
 			Effect.gen(function* () {
@@ -114,10 +169,7 @@ describe("Filter picker components", () => {
 		await Effect.runPromise(
 			Effect.gen(function* () {
 				const play = yield* HtmlPlay.make(Combobox, {
-					ariaLabel: "Select first dancer",
-					options: sampleOptions.dancer1,
-					placeholder: "any dancer",
-					searchLabel: "dancer",
+					...dancerPicker,
 					value: "Agustina Piaggio",
 				});
 				yield* play.click(HtmlLocator.role("combobox", { name: "Select first dancer" }));
@@ -233,11 +285,8 @@ describe("Filter picker components", () => {
 		await Effect.runPromise(
 			Effect.gen(function* () {
 				const play = yield* HtmlPlay.make(Combobox, {
-					ariaLabel: "Select first dancer",
+					...dancerPicker,
 					options: manyDancers,
-					placeholder: "any dancer",
-					searchLabel: "dancer",
-					value: null,
 				});
 
 				yield* play.click(HtmlLocator.role("combobox", { name: "Select first dancer" }));

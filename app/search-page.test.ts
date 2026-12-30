@@ -156,11 +156,16 @@ describe("SearchPage and App interactions", () => {
 					const input = HtmlLocator.role("combobox", {
 						name: dancer ? "Search dancer" : "Search song",
 					});
-					yield* play.type(input, dancer ? "carl" : "yumba");
-					// The combobox handles an Enter without a highlight on keyup.
-					Locator.fire(play.root.get(input), "keyup", { key: "Enter", composing: false });
-					yield* TestHost.settle;
-					yield* play.expect(input).toExist();
+					const query = dancer ? "carl" : "yumba";
+					yield* play.type(input, query);
+					yield* play.keydown(input, "Enter");
+					yield* play.expectIgnored();
+					Locator.fire(play.root.get(input), "keyup", {
+						key: "Enter",
+						composing: false,
+						pressedElsewhere: false,
+					});
+					yield* play.expect(input).toHaveValue(query);
 					yield* Deferred.succeed(pending, undefined);
 					yield* TestHost.settle;
 					yield* play.expect(Locator.text("Loading options…")).toBeAbsent();
