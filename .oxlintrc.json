@@ -1,9 +1,12 @@
 {
+	"$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
+	"extends": ["./node_modules/@effect/tsgo/oxlint-presets/strict.json"],
+	"options": { "reportUnusedDisableDirectives": "error" },
 	"categories": {
 		"correctness": "error",
-		"suspicious": "warn",
-		"style": "warn",
-		"perf": "warn"
+		"suspicious": "error",
+		"style": "error",
+		"perf": "error"
 	},
 	"rules": {
 		"capitalized-comments": "off",
@@ -26,6 +29,48 @@
 		"unicorn/no-nested-ternary": "off",
 		"unicorn/no-null": "off",
 		"unicorn/prefer-ternary": "off",
-		"unicorn/throw-new-error": "off"
-	}
+		"unicorn/throw-new-error": "off",
+		// effect/ui is experimental and the version is pinned.
+		"effecttsgo/experimental-api-usage": "off",
+		"effecttsgo/unstable-api-usage": "off",
+		// Off by default upstream.
+		"effecttsgo/any-unknown-in-error-context": "error",
+		"effecttsgo/crypto-random-uuid-in-effect": "error",
+		"effecttsgo/effect-try-without-catch": "error",
+		"effecttsgo/global-console-in-effect": "error",
+		"effecttsgo/global-date-in-effect": "error",
+		"effecttsgo/global-fetch-in-effect": "error",
+		"effecttsgo/global-json-in-effect": "error",
+		"effecttsgo/global-random-in-effect": "error",
+		"effecttsgo/global-timers-in-effect": "error",
+		// Not enforced; the categories would otherwise enable these.
+		"effecttsgo/deterministic-keys": "off",
+		"effecttsgo/missed-pipeable-opportunity": "off",
+		"effecttsgo/missing-concurrency-option": "off",
+		"effecttsgo/missing-pipeable-signature": "off",
+		"effecttsgo/new-schema-class": "off",
+		"effecttsgo/no-static-layer-on-service": "off",
+		"effecttsgo/prefer-schema-tagged-error": "off",
+		"effecttsgo/provide-merge-all-to-array": "off",
+		"effecttsgo/strict-boolean-expressions": "off",
+		"effecttsgo/strict-effect-provide": "off",
+		"effecttsgo/yield-in-call-argument": "off",
+		"typescript/consistent-return": "off",
+		"typescript/no-unsafe-type-assertion": "off"
+	},
+	"overrides": [
+		{
+			// Tests and scripts can use platform globals directly.
+			"files": ["**/*.test.ts", "tests/**", "scripts/**"],
+			"rules": {
+				"effecttsgo/crypto-random-uuid-in-effect": "off",
+				"effecttsgo/global-console-in-effect": "off",
+				"effecttsgo/global-date-in-effect": "off",
+				"effecttsgo/global-fetch-in-effect": "off",
+				"effecttsgo/global-json-in-effect": "off",
+				"effecttsgo/global-random-in-effect": "off",
+				"effecttsgo/global-timers-in-effect": "off"
+			}
+		}
+	]
 }
