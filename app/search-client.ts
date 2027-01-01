@@ -6,15 +6,17 @@ class SearchNetworkError extends Data.TaggedError("SearchNetworkError")<{ cause:
 class SearchHttpError extends Data.TaggedError("SearchHttpError")<{ status: number }> {}
 class InvalidSearchResponse extends Data.TaggedError("InvalidSearchResponse")<{ cause: unknown }> {}
 
+const requestSearch = async (url: URL, signal: AbortSignal) => fetch(url, { signal });
+
 export function fetchSearch<A>(url: URL, schema: Schema.Codec<A, any>) {
 	const request = Effect.gen(function* () {
 		const response = yield* Effect.tryPromise({
-			try: async (signal) => fetch(url, { signal }),
+			try: (signal) => requestSearch(url, signal),
 			catch: (cause) => new SearchNetworkError({ cause }),
 		});
 		if (!response.ok) {
 			void response.body?.cancel().catch(() => undefined);
-			return yield* Effect.fail(new SearchHttpError({ status: response.status }));
+			return yield* new SearchHttpError({ status: response.status });
 		}
 		const body = yield* Effect.tryPromise({
 			try: (): Promise<unknown> => response.json(),

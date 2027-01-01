@@ -1,4 +1,4 @@
-import { Cause, Effect, Equal, Exit, Layer, Option, Tracer } from "effect";
+import { Cause, Data, Effect, Equal, Exit, Layer, Option, Tracer } from "effect";
 import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 
@@ -98,6 +98,8 @@ function countActiveFilters(filters: ReturnType<typeof parseSearchParams>["filte
 	return Object.values(filters).filter((value) => value !== null).length;
 }
 
+class DocumentLoadError extends Data.TaggedError("DocumentLoadError")<{ cause: unknown }> {}
+
 const unavailable = () => new SearchQueryError({ reason: "unavailable" });
 
 export function handleRequest(request: Request, assets: Fetcher) {
@@ -165,7 +167,13 @@ export function handleRequest(request: Request, assets: Fetcher) {
 					)
 				: Effect.succeed(null);
 		const [data, template] = yield* Effect.all(
-			[reads, Effect.tryPromise(() => getDocument(url, assets))],
+			[
+				reads,
+				Effect.tryPromise({
+					try: () => getDocument(url, assets),
+					catch: (cause) => new DocumentLoadError({ cause }),
+				}),
+			],
 			{ concurrency: "unbounded" },
 		);
 		const render = HtmlServer.renderToHtml(App, appPropsFor(requestPath)).pipe(

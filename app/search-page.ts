@@ -39,7 +39,7 @@ type PageMessage = typeof Message.Type;
 
 const RetrySearchResults = Command.make(
 	"RetrySearchResults",
-	{ args: { filters: SearchFilters, page: Schema.Number } },
+	{ args: { filters: SearchFilters, page: Schema.Finite } },
 	(args) => SearchResultsQuery.invalidate(args).pipe(Effect.as(Component.noop)),
 );
 

@@ -34,7 +34,7 @@ export const ComboboxPopup = Html.component({
 	model: Schema.Struct({
 		open: Schema.Boolean,
 		query: Schema.String,
-		scrollRevision: Schema.Number,
+		scrollRevision: Schema.Finite,
 		resetScroll: Schema.Boolean,
 		focusSearch: Schema.Boolean,
 	}),

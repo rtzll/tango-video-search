@@ -30,7 +30,7 @@ it("passes parsed filters and page to the service and reads only the requested d
 	};
 	const request = new Request("https://example.com/api/search?year=2024&page=2");
 	const response = await Effect.runPromise(
-		handleRequest(request, assets).pipe(Effect.provide(Layer.succeed(Search, search))),
+		handleRequest(request, assets).pipe(Effect.provideService(Search, search)),
 	);
 
 	expect(await response.json()).toEqual(emptyResults);
@@ -48,7 +48,7 @@ it("serves compact filter options with caching headers", async () => {
 	};
 	const request = new Request("https://example.com/api/search/options?year=2024");
 	const response = await Effect.runPromise(
-		handleRequest(request, assets).pipe(Effect.provide(Layer.succeed(Search, search))),
+		handleRequest(request, assets).pipe(Effect.provideService(Search, search)),
 	);
 
 	expect(response.headers.get("Cache-Control")).toContain("max-age=");
@@ -167,7 +167,7 @@ it("returns 404 without running search queries for unknown routes", async () => 
 	};
 	const request = new Request("https://example.com/missing");
 	const response = await Effect.runPromise(
-		handleRequest(request, assets).pipe(Effect.provide(Layer.succeed(Search, search))),
+		handleRequest(request, assets).pipe(Effect.provideService(Search, search)),
 	);
 
 	expect(response.status).toBe(404);

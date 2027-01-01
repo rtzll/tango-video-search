@@ -9,16 +9,16 @@ export const facetsPath = "/api/search/options";
 
 export const SearchResults = Schema.Struct({
 	initialVideos: Schema.Array(SearchVideo),
-	page: Schema.Number,
-	totalPages: Schema.Number,
-	totalVideos: Schema.Number,
+	page: Schema.Finite,
+	totalPages: Schema.Finite,
+	totalVideos: Schema.Finite,
 });
 
 // The wire payload stores [label, count] and includes a value only when
 // it differs from the label, as it does for channel IDs.
 const CompactOption = Schema.Tuple([
 	Schema.String,
-	Schema.Number,
+	Schema.Finite,
 	Schema.optionalKey(Schema.String),
 ]);
 const CompactOptions = Schema.Array(CompactOption);
@@ -65,12 +65,15 @@ export const encodeSearchFacetsPayload = Schema.encodeSync(
 
 export const decodeCompactFacetOptions = Schema.decodeUnknownSync(Schema.toCodecJson(FacetOptions));
 
-export class SearchQueryError extends Schema.TaggedError<SearchQueryError>()("SearchQueryError", {
+export class SearchQueryError extends Schema.TaggedError<
+	SearchQueryError,
+	{ readonly brand: unique symbol }
+>()("SearchQueryError", {
 	reason: Schema.Literals(["unavailable", "http-error", "invalid-response", "timeout"]),
 }) {}
 
 export class SearchResultsQuery extends Query.Service<SearchResultsQuery>()("SearchResults", {
-	args: { filters: SearchFilters, page: Schema.Number },
+	args: { filters: SearchFilters, page: Schema.Finite },
 	success: SearchResults,
 	error: SearchQueryError,
 	staleTime: "5 minutes",

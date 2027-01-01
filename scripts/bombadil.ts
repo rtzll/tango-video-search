@@ -6,7 +6,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { Effect } from "effect";
+import { Data, Effect } from "effect";
+
+class BombadilExitError extends Data.TaggedError("BombadilExitError")<{ message: string }> {}
 
 function sendSignal(pid: number, signal: NodeJS.Signals | 0) {
 	try {
@@ -86,7 +88,9 @@ export function runBombadil(args: string[]) {
 			Effect.gen(function* () {
 				const [code, reason] = yield* Effect.promise(() => once(child, "exit"));
 				if (code !== 0) {
-					return yield* Effect.fail(new Error(`Bombadil exited with ${reason ?? code}`));
+					return yield* new BombadilExitError({
+						message: `Bombadil exited with ${reason ?? code}`,
+					});
 				}
 			}),
 		({ cleanup }) => Effect.sync(cleanup),

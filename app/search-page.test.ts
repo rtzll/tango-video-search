@@ -353,8 +353,7 @@ describe("SearchPage and App interactions", () => {
 		expect(filtered.head).toContain(`name="twitter:image" content="${preview}"`);
 		expect(filtered.head).toContain('property="og:image:width" content="1200"');
 		expect(filtered.head).toContain('property="og:image:height" content="630"');
-		const canonicalHref = filtered.head.match(/rel="canonical" href="(?<href>[^"]+)"/)?.groups
-			?.href;
+		const canonicalHref = /rel="canonical" href="(?<href>[^"]+)"/.exec(filtered.head)?.groups?.href;
 		const canonical = new URL(canonicalHref?.replaceAll("&amp;", "&") ?? "");
 		expect(canonical.origin).toBe("https://tvs.christianrotzoll.com");
 		expect(canonical.pathname).toBe("/");

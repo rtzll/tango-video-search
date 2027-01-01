@@ -30,7 +30,7 @@ export const SearchFilters = Schema.Record(FilterKey, NullableText);
 export type SearchFilters = typeof SearchFilters.Type;
 
 export const FilterOptions = Schema.Array(
-	Schema.Struct({ count: Schema.Number, label: Schema.String, value: Schema.String }),
+	Schema.Struct({ count: Schema.Finite, label: Schema.String, value: Schema.String }),
 );
 export const SearchOptions = Schema.Record(FilterKey, FilterOptions);
 export type SearchOptions = typeof SearchOptions.Type;
@@ -45,7 +45,7 @@ export const SearchVideo = Schema.Struct({
 	singers: Schema.Array(Schema.String),
 	songTitle: Schema.String,
 	title: Schema.String,
-	year: Schema.NullOr(Schema.Number),
+	year: Schema.NullOr(Schema.Finite),
 });
 export type SearchVideo = typeof SearchVideo.Type;
 

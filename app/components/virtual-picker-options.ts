@@ -72,7 +72,7 @@ export function VirtualPickerOptions<Message>(
 					: list.items;
 			const rows = list.list(h.div.attr("role", "presentation").class("shrink-0")).children(
 				indexes.map((index) => {
-					const item = items[index]!;
+					const item = items[index];
 					const hasDivider = divider && index === 0;
 					const element = h.div
 						.class("group pointer-events-none", hasDivider ? "pb-2" : "pb-1")

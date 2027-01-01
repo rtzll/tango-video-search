@@ -62,7 +62,7 @@ export const AdvancedFiltersPopover = Html.component({
 	}),
 	model: Schema.Struct({
 		query: Schema.String,
-		scrollRevision: Schema.Number,
+		scrollRevision: Schema.Finite,
 		resetScroll: Schema.Boolean,
 	}),
 	message: Message,

@@ -41,8 +41,8 @@ function selectLastDatabaseUpdateTime(db: AppDatabase) {
 
 const DefaultSearchResults = Schema.Struct({
 	initialVideos: Schema.Array(SearchVideo),
-	pageSize: Schema.Number,
-	totalVideos: Schema.Number,
+	pageSize: Schema.Finite,
+	totalVideos: Schema.Finite,
 });
 
 const decodeDefaultSearchResults = Schema.decodeUnknownSync(

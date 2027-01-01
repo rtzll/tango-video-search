@@ -77,7 +77,7 @@ const main = Effect.gen(function* () {
 			signal: AbortSignal.timeout(10_000),
 		});
 		const data = response.ok ? await response.json() : null;
-		if (!Schema.is(Schema.Struct({ totalVideos: Schema.Number }))(data) || data.totalVideos < 1) {
+		if (!Schema.is(Schema.Struct({ totalVideos: Schema.Finite }))(data) || data.totalVideos < 1) {
 			throw new Error(
 				"Local search data unavailable. Load a snapshot with vp run db:update --local.",
 			);

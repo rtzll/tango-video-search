@@ -6,7 +6,7 @@ import { fetchSearch } from "./search-client";
 
 const url = new URL("https://example.com/api/search");
 const payload = { total: 2 };
-const search = fetchSearch(url, Schema.Struct({ total: Schema.Number }));
+const search = fetchSearch(url, Schema.Struct({ total: Schema.Finite }));
 
 afterEach(() => vi.unstubAllGlobals());
 

@@ -526,10 +526,10 @@ describe("loadSearchPage", () => {
 		const db = createDatabase(database);
 		let batches = 0;
 		const originalBatch = db.batch.bind(db);
-		db.batch = ((queries) => {
+		db.batch = (queries) => {
 			batches += 1;
 			return originalBatch(queries);
-		}) as typeof db.batch;
+		};
 
 		const result = await loadSearchFacets(db, emptyFilters);
 		expect(batches).toBe(0);
@@ -569,10 +569,10 @@ describe("loadSearchPage", () => {
 		const db = createDatabase(database);
 		let batches = 0;
 		const originalBatch = db.batch.bind(db);
-		db.batch = ((queries) => {
+		db.batch = (queries) => {
 			batches += 1;
 			return originalBatch(queries);
-		}) as typeof db.batch;
+		};
 
 		const hit = await loadSearchResults(db, {
 			filters: emptyFilters,
@@ -618,10 +618,10 @@ describe("loadSearchPage", () => {
 		const db = createDatabase(database);
 		let batches = 0;
 		const originalBatch = db.batch.bind(db);
-		db.batch = ((queries) => {
+		db.batch = (queries) => {
 			batches += 1;
 			return originalBatch(queries);
-		}) as typeof db.batch;
+		};
 
 		const result = await loadSearchResults(db, {
 			filters: emptyFilters,

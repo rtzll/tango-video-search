@@ -22,7 +22,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
 
-import { Effect } from "effect";
+import { Data, Effect } from "effect";
 
 import { database } from "../cloudflare.config.ts";
 import { importSnapshot } from "./d1-import.ts";
@@ -91,6 +91,12 @@ interface Metadata {
 	fileName: string;
 	updatedAt: string;
 }
+
+class SqliteError extends Data.TaggedError("SqliteError")<{ message: string; cause: unknown }> {}
+class DumpWriteError extends Data.TaggedError("DumpWriteError")<{
+	message: string;
+	cause: unknown;
+}> {}
 
 function printHelp() {
 	console.log(`Update the Cloudflare D1 database from the latest local SQLite snapshot.
@@ -215,7 +221,7 @@ function parseArgs(): Options {
 function getLatestDatabaseFile(dataDir: string): LatestDatabaseFile {
 	const candidates = readdirSync(dataDir)
 		.map((name): LatestDatabaseFile | null => {
-			const match = name.match(DATA_FILE_PATTERN);
+			const match = DATA_FILE_PATTERN.exec(name);
 			const date = match?.groups?.date;
 			if (!date) {
 				return null;
@@ -280,7 +286,8 @@ function sqlite(databasePath: string, args: string[]) {
 				maxBuffer: 1024 * 1024 * 128,
 				signal,
 			}),
-		catch: (cause) => (cause instanceof Error ? cause : new Error(String(cause))),
+		catch: (cause) =>
+			new SqliteError({ message: cause instanceof Error ? cause.message : String(cause), cause }),
 	}).pipe(Effect.map(({ stdout }) => stdout));
 }
 
@@ -529,7 +536,8 @@ function runProcess(command: string, args: string[], outputPath?: string) {
 			const write = Effect.tryPromise({
 				try: (signal) =>
 					pipeline(stdout, createWriteStream(outputPath, { flags: "a" }), { signal }),
-				catch: (cause) => new Error(`Could not write to ${outputPath}`, { cause }),
+				catch: (cause) =>
+					new DumpWriteError({ message: `Could not write to ${outputPath}`, cause }),
 			});
 			return Effect.all([checkExit, write], { concurrency: "unbounded", discard: true });
 		},
