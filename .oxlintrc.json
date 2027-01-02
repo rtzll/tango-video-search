@@ -1,6 +1,7 @@
 {
 	"$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
 	"extends": ["./node_modules/@effect/tsgo/oxlint-presets/strict.json"],
+	"plugins": ["unicorn", "typescript", "oxc", "effecttsgo", "import"],
 	"options": { "reportUnusedDisableDirectives": "error" },
 	"categories": {
 		"correctness": "error",
@@ -9,6 +10,45 @@
 		"perf": "error"
 	},
 	"rules": {
+		"typescript/no-explicit-any": "error",
+		"typescript/no-unsafe-assignment": "error",
+		"typescript/no-unsafe-argument": "error",
+		"typescript/no-unsafe-call": "error",
+		"typescript/no-unsafe-member-access": "error",
+		"typescript/no-unsafe-return": "error",
+		"typescript/no-misused-promises": "error",
+		"typescript/switch-exhaustiveness-check": [
+			"error",
+			{ "considerDefaultExhaustiveForUnions": true }
+		],
+		"typescript/consistent-type-imports": "error",
+		"eqeqeq": "error",
+		"typescript/only-throw-error": "error",
+		"typescript/prefer-promise-reject-errors": "error",
+		"typescript/ban-ts-comment": "error",
+		"import/no-cycle": "error",
+		// Keep other import rules from the existing categories inactive.
+		"import/consistent-type-specifier-style": "off",
+		"import/default": "off",
+		"import/exports-last": "off",
+		"import/first": "off",
+		"import/group-exports": "off",
+		"import/namespace": "off",
+		"import/newline-after-import": "off",
+		"import/no-absolute-path": "off",
+		"import/no-anonymous-default-export": "off",
+		"import/no-duplicates": "off",
+		"import/no-empty-named-blocks": "off",
+		"import/no-mutable-exports": "off",
+		"import/no-named-as-default": "off",
+		"import/no-named-as-default-member": "off",
+		"import/no-named-default": "off",
+		"import/no-named-export": "off",
+		"import/no-namespace": "off",
+		"import/no-nodejs-modules": "off",
+		"import/no-self-import": "off",
+		"import/no-unassigned-import": "off",
+		"import/prefer-default-export": "off",
 		"capitalized-comments": "off",
 		"func-names": "off",
 		"func-style": "off",
@@ -59,6 +99,17 @@
 		"typescript/no-unsafe-type-assertion": "off"
 	},
 	"overrides": [
+		{
+			"files": ["**/*.test.ts", "tests/**"],
+			"rules": {
+				"typescript/no-explicit-any": "off",
+				"typescript/no-unsafe-assignment": "off",
+				"typescript/no-unsafe-argument": "off",
+				"typescript/no-unsafe-call": "off",
+				"typescript/no-unsafe-member-access": "off",
+				"typescript/no-unsafe-return": "off"
+			}
+		},
 		{
 			// Tests and scripts can use platform globals directly.
 			"files": ["**/*.test.ts", "tests/**", "scripts/**"],
