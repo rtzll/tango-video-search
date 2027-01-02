@@ -1,7 +1,6 @@
-import { Buffer } from "node:buffer";
-
 import { Resvg, initWasm } from "@resvg/resvg-wasm";
 import wasm from "@resvg/resvg-wasm/index_bg.wasm";
+import { Schema } from "effect";
 
 import { type PreviewFilters, previewRows } from "../../app/preview";
 import mark from "../../public/favicon.svg?raw";
@@ -10,11 +9,12 @@ import bold from "./inter-600.ttf?inline";
 import { footwork, portraitFor } from "./portraits";
 import widths from "./widths.json";
 
+const decodeFont = Schema.decodeSync(Schema.Uint8ArrayFromBase64);
 const font = {
 	defaultFontFamily: "Inter",
-	fontBuffers: [regular, bold].map((url) => Buffer.from(url.split(",")[1], "base64")),
+	fontBuffers: [regular, bold].map((url) => decodeFont(url.split(",")[1])),
 };
-const logo = Buffer.from(mark).toString("base64");
+const logo = Schema.encodeSync(Schema.StringFromBase64)(mark);
 type Weight = 450 | 600;
 const tracking = -0.032;
 

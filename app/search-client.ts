@@ -8,7 +8,7 @@ class InvalidSearchResponse extends Data.TaggedError("InvalidSearchResponse")<{ 
 
 const requestSearch = async (url: URL, signal: AbortSignal) => fetch(url, { signal });
 
-export function fetchSearch<A>(url: URL, schema: Schema.Codec<A, any>) {
+export function fetchSearch<A, I>(url: URL, schema: Schema.Codec<A, I>) {
 	const request = Effect.gen(function* () {
 		const response = yield* Effect.tryPromise({
 			try: (signal) => requestSearch(url, signal),
