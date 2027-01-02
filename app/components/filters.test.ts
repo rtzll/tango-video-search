@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
-import { describe, expect, it } from "vite-plus/test";
+import { assert, describe, expect, it } from "vite-plus/test";
 
 import { AdvancedFilters } from "./advanced-filters";
 import { Combobox } from "./combobox";
@@ -256,6 +256,7 @@ describe("Filter picker components", () => {
 				yield* play.click(HtmlLocator.role("combobox", { name: "Select first dancer" }));
 				const virtualOptions = play.root.all(HtmlLocator.role("option"));
 				expect(virtualOptions.length).toBeLessThan(manyDancers.length);
+				assert.isDefined(virtualOptions[0]);
 				expect(virtualOptions[0].attrs?.["aria-setsize"]).toBe("121");
 
 				const searchInput = HtmlLocator.role("combobox", { name: "Search dancer" });

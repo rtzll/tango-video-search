@@ -42,7 +42,7 @@ async function catalogFilters(db: D1Database, params: URLSearchParams) {
 		),
 	);
 	for (const [i, key] of keys.entries()) {
-		const name = matches[i].results[0]?.name;
+		const name = matches[i]?.results[0]?.name;
 		if (!name) {
 			return undefined;
 		}

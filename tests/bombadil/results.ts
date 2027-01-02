@@ -110,7 +110,7 @@ export const consistentPagination = now(() => {
 		const range = /^Showing (?<start>\d+)–(?<end>\d+) of (?<total>[\d,]+) performances$/.exec(
 			summary,
 		)?.groups;
-		if (!range || !pageSize) {
+		if (!range?.total || !pageSize) {
 			return false;
 		}
 		const total = Number(range.total.replaceAll(",", ""));

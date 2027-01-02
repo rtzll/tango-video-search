@@ -73,6 +73,9 @@ export function VirtualPickerOptions<Message>(
 			const rows = list.list(h.div.attr("role", "presentation").class("shrink-0")).children(
 				indexes.map((index) => {
 					const item = items[index];
+					if (item === undefined) {
+						throw new RangeError(`Missing picker item at index ${index}`);
+					}
 					const hasDivider = divider && index === 0;
 					const element = h.div
 						.class("group pointer-events-none", hasDivider ? "pb-2" : "pb-1")

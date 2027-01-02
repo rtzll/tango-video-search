@@ -9,7 +9,7 @@ import bold from "./inter-600.ttf?inline";
 import { footwork, portraitFor } from "./portraits";
 import widths from "./widths.json";
 
-const decodeFont = Schema.decodeSync(Schema.Uint8ArrayFromBase64);
+const decodeFont = Schema.decodeUnknownSync(Schema.Uint8ArrayFromBase64);
 const font = {
 	defaultFontFamily: "Inter",
 	fontBuffers: [regular, bold].map((url) => decodeFont(url.split(",")[1])),
@@ -39,19 +39,22 @@ function splitCredit(label: string) {
 	const words = label.split(" ");
 	return words
 		.slice(1)
-		.map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")])
+		.map((_, i): [string, string] => [
+			words.slice(0, i + 1).join(" "),
+			words.slice(i + 1).join(" "),
+		])
 		.toSorted((a, b) => longest(a) - longest(b))[0];
 }
 
 function row(index: number, prefix: string, label: string) {
 	const fit = (lines: string[]) => 714 / (width(prefix, 450) + longest(lines) + 0.88);
-	const wrap = index === 2 && fit([label]) < 36 && label.includes(" ");
-	const lines = wrap ? splitCredit(label) : [label];
-	const size = Math.min(wrap ? 39 : 54, fit(lines));
+	const wrapped = index === 2 && fit([label]) < 36 ? splitCredit(label) : undefined;
+	const lines = wrapped ?? [label];
+	const size = Math.min(wrapped ? 39 : 54, fit(lines));
 	const x = 60 + width(prefix, 450) * size;
 	const y = 325 + index * 82;
-	const end = x + width(lines[lines.length - 1], 600) * size;
-	const baseline = wrap ? y + 54 : y;
+	const end = x + width(wrapped?.[1] ?? label, 600) * size;
+	const baseline = wrapped ? y + 54 : y;
 	const drop = Math.round(size * 0.32);
 	const arrow = Math.round(size * 0.21);
 	return [

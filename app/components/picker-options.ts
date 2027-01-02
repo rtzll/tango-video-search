@@ -85,9 +85,9 @@ export function filterPickerOptions(
 	} else {
 		// Auto-highlight should target a search result. Offer "any" only with an empty query.
 		const matched: ComboboxItem[] = [];
-		for (let i = 0; i < options.length; i++) {
-			if (index.normalized[i].includes(normalizedQuery)) {
-				matched.push(options[i]);
+		for (const [i, option] of options.entries()) {
+			if (index.normalized[i]?.includes(normalizedQuery)) {
+				matched.push(option);
 			}
 		}
 		matchCount = matched.length;

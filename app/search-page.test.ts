@@ -3,7 +3,7 @@ import { Router } from "effect/ui";
 import { type HtmlHead, HtmlServer } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { assert, describe, expect, it, vi } from "vite-plus/test";
 
 import { App, appProps, appPropsFor } from "./root";
 import { AppRoute } from "./routes";
@@ -44,7 +44,7 @@ function makePageResults(page: number) {
 				title: `Performance ${page}`,
 				year: 2024,
 			},
-		],
+		] as const,
 		page,
 		totalPages: 2,
 		totalVideos: 20,
@@ -293,6 +293,7 @@ describe("SearchPage and App interactions", () => {
 				const play = yield* HtmlPlay.make(App, appProps);
 				const images = play.root.all(Locator.tag("img"));
 				expect(images).toHaveLength(4);
+				assert.isDefined(images[3]);
 
 				for (const image of images.slice(0, 3)) {
 					expect(image.attrs).toMatchObject({

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, assert, describe, expect, it, vi } from "vite-plus/test";
 
 import { importSnapshot } from "./d1-import";
 
@@ -49,6 +49,10 @@ describe("D1 bulk import", () => {
 		await importSnapshot(sql, options);
 		expect(mock).toHaveBeenCalledTimes(4);
 		const [init, put, ingest, poll] = mock.mock.calls;
+		assert.isDefined(init);
+		assert.isDefined(put);
+		assert.isDefined(ingest);
+		assert.isDefined(poll);
 		expect(init[0]).toBe(
 			"https://api.cloudflare.com/client/v4/accounts/account/d1/database/database/import",
 		);

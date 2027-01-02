@@ -232,11 +232,12 @@ function getLatestDatabaseFile(dataDir: string): LatestDatabaseFile {
 		.filter((candidate): candidate is LatestDatabaseFile => Boolean(candidate))
 		.toSorted((a, b) => a.date.localeCompare(b.date));
 
-	if (candidates.length === 0) {
+	const latest = candidates.at(-1);
+	if (latest === undefined) {
 		throw new Error(`No database files found in ${dataDir} (expected sqlite-YYYY-MM-DD.db).`);
 	}
 
-	return candidates[candidates.length - 1];
+	return latest;
 }
 
 function temporaryDirectory(parent: string, prefix: string) {
